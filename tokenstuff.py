@@ -1,0 +1,414 @@
+import csv
+import os
+import pickle
+import random
+import tempfile
+import time
+
+import pretty_midi
+import torch
+import torch.nn.functional as F
+from ariautils.midi import MidiDict
+from torch.optim.lr_scheduler import CosineAnnealingLR
+from transformers import DynamicCache
+
+from doingstuff import loadnotes, skyline_melody, find_motifs
+
+# motifs as tokens instead of cross attention. a sequence looks like
+#   [motif 1] [motif 2] ... [context] [target]
+# every motif is its own tiny aria piece (<S> notes <E>), then the context+target is a normal piece.
+# no new tokens and no new layers, the loss only counts the target
+
+IGNORE = -100
+PAD_ID = 2
+MOTIF_LEN = 7
+
+CFG = {
+    "context_seconds": 10.0,
+    "target_seconds": 2.0,
+    "min_context_seconds": 1.0,
+    "max_motifs": 3,
+    "motif_cut_prob": 0.75,  # how often the cut is put right before a motif
+    "motif_drop_max": 1.0,  # each example drops uniform(0, this) of its motifs
+    "max_seq_len": 1024,
+    "transpose_prob": 0.0,  # chance a prefix motif gets moved to another key
+    "fresh": False,  # only use motifs that aren't already somewhere in the context
+}
+
+
+def notes_to_ids(notes, tokenizer, add_eos=False):
+    midi = pretty_midi.PrettyMIDI()
+    inst = pretty_midi.Instrument(program=0)
+    offset = notes[0][0]
+
+    for n in notes:
+        vel = n[3] if len(n) > 3 else 80
+        inst.notes.append(pretty_midi.Note(velocity=int(vel), pitch=int(n[2]), start=n[0] - offset, end=n[1] - offset))
+    midi.instruments.append(inst)
+
+    with tempfile.NamedTemporaryFile(suffix=".midi", delete=False) as tmp:
+        tmp_path = tmp.name
+    midi.write(tmp_path)
+
+    try:
+        midi_dict = MidiDict.from_midi(tmp_path)
+    finally:
+        os.remove(tmp_path)
+
+    # skip the hf wrapper, it always adds a random <D> token which makes runs not match
+    t = tokenizer._tokenizer
+    return t.encode(t.tokenize(midi_dict, add_dim_tok=False, add_eos_tok=add_eos))
+
+
+def load_pieces(maestro_root, csv_path, split, cache_path=None, max_pieces=None):
+    # takes a few minutes so it gets cached
+    if cache_path and os.path.exists(cache_path):
+        with open(cache_path, "rb") as f:
+            pieces = pickle.load(f)
+        return pieces[:max_pieces] if max_pieces else pieces
+
+    with open(csv_path, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["split"] == split]
+
+    pieces = []
+    for row in rows[:max_pieces]:
+        try:
+            raw = [(float(s), float(e), int(p), int(v)) for s, e, p, v in loadnotes(os.path.join(maestro_root, row["midi_filename"]))]
+            melody = [(float(s), float(e), int(p)) for s, e, p in skyline_melody(raw)]
+            motifs = find_motifs(melody, window_size=6)
+        except Exception as e:
+            print(f"skipping {row['midi_filename']}: {e}")
+            continue
+
+        pieces.append({"key": row["midi_filename"], "raw": raw, "melody": melody, "motifs": motifs})
+
+    if cache_path and not max_pieces:
+        with open(cache_path, "wb") as f:
+            pickle.dump(pieces, f)
+
+    return pieces
+
+
+def in_context(positions, times, cut, cfg):
+    # does this pattern already show up in the context window
+    return any(cut - cfg["context_seconds"] <= times[q] < cut for q in positions)
+
+
+def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
+    """picks a cut, returns the context/target tokens and the motifs in the target. None if it doesn't work out"""
+    melody, raw, motifs = piece["melody"], piece["raw"], piece["motifs"]
+    if len(melody) < MOTIF_LEN + 2:
+        return None
+
+    times = [n[0] for n in melody]
+    lo = times[0] + cfg["min_context_seconds"]
+    hi = times[-1]
+    if lo >= hi:
+        return None
+
+    spots = [p for ps in motifs.values() for p in ps if p + MOTIF_LEN <= len(melody)]
+
+    # fresh = the spot has to be the first time the pattern shows up in the last context_seconds
+    if cfg["fresh"]:
+        spots = [p for ps in motifs.values() for p in ps
+                 if p + MOTIF_LEN <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
+
+    cut = None
+    if spots and (need_motifs or rng.random() < cfg["motif_cut_prob"]):
+        p = rng.choice(spots)
+        cut = times[p] - rng.uniform(0, cfg["target_seconds"] * 0.5)
+    if cut is None:
+        cut = rng.uniform(lo, hi)
+    cut = min(max(cut, lo), hi)
+
+    context = [n for n in melody if cut - cfg["context_seconds"] <= n[0] < cut]
+    target = [n for n in raw if cut <= n[0] < cut + cfg["target_seconds"]]
+    if len(context) < 2 or len(target) < 2:
+        return None
+
+    cands = []
+    for ps in motifs.values():
+        if cfg["fresh"] and in_context(ps, times, cut, cfg):
+            continue
+
+        for p in ps:
+            if p + MOTIF_LEN <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]:
+                cands.append(melody[p:p + MOTIF_LEN])
+                break
+
+    rng.shuffle(cands)
+    cands = cands[:cfg["max_motifs"]]
+    if need_motifs and not cands:
+        return None
+
+    ids = tokenize_window(context, target, tokenizer)
+    if ids is None:
+        return None
+
+    return {"context": ids[0], "target": ids[1], "cut": cut, "context_notes": context, "target_notes": target, "motif_cands": cands}
+
+
+def tokenize_window(context, target, tokenizer):
+    try:
+        context_ids = notes_to_ids(context, tokenizer)
+        full_ids = notes_to_ids(context + target, tokenizer)
+    except Exception:
+        return None
+
+    # the target has to start right where the context ends
+    if full_ids[:len(context_ids)] != context_ids or len(full_ids) == len(context_ids):
+        return None
+
+    return torch.tensor(context_ids), torch.tensor(full_ids[len(context_ids):])
+
+
+def with_motifs(window, motif_list, tokenizer):
+    ids = []
+    for notes in motif_list:
+        if len(notes) >= 2:
+            ids += notes_to_ids(notes, tokenizer, add_eos=True)
+
+    return {"prefix": torch.tensor(ids, dtype=torch.long), "context": window["context"], "target": window["target"]}
+
+
+def shift_motif(notes, rng, max_shift=6):
+    k = rng.choice([s for s in range(-max_shift, max_shift + 1) if s != 0])
+    return [(s, e, p + k) for s, e, p in notes]
+
+
+def make_train_example(piece, cfg, tokenizer, rng):
+    window = sample_window(piece, cfg, tokenizer, rng)
+    if window is None:
+        return None
+
+    # drop some motifs, sometimes all of them, so it still works with none
+    drop = rng.uniform(0, cfg["motif_drop_max"])
+    kept = [m for m in window["motif_cands"] if rng.random() >= drop]
+
+    # the target keeps the piece's key so a moved motif has to get moved back
+    kept = [shift_motif(m, rng) if rng.random() < cfg["transpose_prob"] else m for m in kept]
+
+    return with_motifs(window, kept, tokenizer)
+
+
+def foreign_motifs(pieces, skip, n, rng):
+    # motifs from some other piece, for the wrong motif check
+    others = [p for p in pieces if p is not skip and p["motifs"]]
+
+    for _ in range(20):
+        piece = rng.choice(others)
+        mel = piece["melody"]
+        res = [mel[ps[0]:ps[0] + MOTIF_LEN] for ps in piece["motifs"].values() if ps[0] + MOTIF_LEN <= len(mel)]
+        rng.shuffle(res)
+        if res:
+            return res[:n]
+
+    return []
+
+
+def collate(examples, max_seq_len=1024):
+    # if it's too long cut the oldest part of the context, motifs and target always stay
+    seqs = []
+    starts = []
+
+    for ex in examples:
+        prefix, context, target = ex["prefix"], ex["context"], ex["target"]
+        room = max(max_seq_len - len(prefix) - len(target), 0)
+        if room < len(context):
+            context = context[len(context) - room:]
+
+        seq = torch.cat([prefix, context, target])
+        start = len(prefix) + len(context)
+        if start < len(seq):
+            seqs.append(seq)
+            starts.append(start)
+
+    if not seqs:
+        return None
+
+    longest = max(len(s) for s in seqs)
+    input_ids = torch.full((len(seqs), longest), PAD_ID, dtype=torch.long)
+    mask = torch.zeros((len(seqs), longest), dtype=torch.long)
+    labels = torch.full((len(seqs), longest), IGNORE, dtype=torch.long)
+
+    for i, (seq, start) in enumerate(zip(seqs, starts)):
+        input_ids[i, :len(seq)] = seq
+        mask[i, :len(seq)] = 1
+        labels[i, start:len(seq)] = seq[start:]
+
+    return input_ids, mask, labels
+
+
+def batch_loss(model, batch):
+    device = next(model.parameters()).device
+    input_ids, mask, labels = [t.to(device) for t in batch]
+
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        logits = model(input_ids, attention_mask=mask)[0]
+
+    loss = F.cross_entropy(logits[:, :-1].float().reshape(-1, logits.size(-1)), labels[:, 1:].reshape(-1),
+                           ignore_index=IGNORE, reduction="sum")
+    return loss, (labels[:, 1:] != IGNORE).sum().item()
+
+
+def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
+    # picked once so every model gets scored on the same cuts
+    rng = random.Random(seed)
+    windows = []
+    tries = 0
+
+    while len(windows) < n and tries < n * 40:
+        tries += 1
+        piece = rng.choice(pieces)
+        w = sample_window(piece, cfg, tokenizer, rng, need_motifs=True)
+        if w is None:
+            continue
+
+        w["wrong"] = foreign_motifs(pieces, piece, len(w["motif_cands"]), rng)
+        w["shifted"] = [shift_motif(m, rng) for m in w["motif_cands"]]
+        windows.append(w)
+
+    return windows
+
+
+@torch.no_grad()
+def eval_token_model(model, tokenizer, windows, cfg, batch_size=4):
+    """loss on the target with the real motifs, none, motifs from another piece, and the real ones moved to another key"""
+    model.eval()
+    res = {"n": len(windows)}
+
+    for cond in ["motifs", "none", "wrong", "shifted"]:
+        total = 0.0
+        count = 0
+
+        for i in range(0, len(windows), batch_size):
+            chunk = windows[i:i + batch_size]
+            pick = {"motifs": "motif_cands", "wrong": "wrong", "shifted": "shifted"}
+            exs = [with_motifs(w, w[pick[cond]] if cond in pick else [], tokenizer) for w in chunk]
+
+            batch = collate(exs, cfg["max_seq_len"])
+            if batch is None:
+                continue
+
+            loss, n = batch_loss(model, batch)
+            total += loss.item()
+            count += n
+
+        res[cond] = total / max(count, 1)
+
+    res["gap_none"] = res["none"] - res["motifs"]
+    res["gap_wrong"] = res["wrong"] - res["motifs"]
+    return res
+
+
+def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimizer, num_epochs=2,
+                      examples_per_piece=4, batch_size=4, checkpoint_path="checkpoint_tokens.pt", seed=0):
+    # new random cuts every epoch, keeps the epoch with the best loss on the real motifs
+    steps_per_epoch = len(train_pieces) * examples_per_piece // batch_size
+    scheduler = CosineAnnealingLR(optimizer, T_max=steps_per_epoch * num_epochs)
+    params = [p for p in model.parameters() if p.requires_grad]
+
+    best = float("inf")
+    history = []
+
+    for epoch in range(1, num_epochs + 1):
+        rng = random.Random(seed * 1000 + epoch)
+        jobs = [p for p in train_pieces for _ in range(examples_per_piece)]
+        rng.shuffle(jobs)
+
+        model.train()
+        pending = []
+        losses = []
+        start = time.time()
+
+        for piece in jobs:
+            ex = make_train_example(piece, cfg, tokenizer, rng)
+            if ex is None:
+                continue
+
+            pending.append(ex)
+            if len(pending) < batch_size:
+                continue
+
+            batch = collate(pending, cfg["max_seq_len"])
+            pending = []
+            if batch is None:
+                continue
+
+            optimizer.zero_grad()
+            loss, n = batch_loss(model, batch)
+            (loss / max(n, 1)).backward()
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            optimizer.step()
+            scheduler.step()
+
+            losses.append(loss.item() / max(n, 1))
+            if len(losses) % 50 == 0:
+                print(f"epoch {epoch} step {len(losses)}: loss {sum(losses[-50:]) / 50:.4f}, {(time.time() - start) / len(losses):.2f}s/step", flush=True)
+
+        val = eval_token_model(model, tokenizer, eval_windows, cfg)
+        val["epoch"] = epoch
+        val["train_loss"] = sum(losses) / max(len(losses), 1)
+        history.append(val)
+        print(f"epoch {epoch}: motifs {val['motifs']:.4f}, none {val['none']:.4f}, wrong {val['wrong']:.4f}, shifted {val['shifted']:.4f}", flush=True)
+
+        if val["motifs"] < best:
+            best = val["motifs"]
+            torch.save(model.state_dict(), checkpoint_path)
+            print(f"saved {checkpoint_path}", flush=True)
+
+    return history
+
+
+@torch.no_grad()
+def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60):
+    # keep the context the same length as in training
+    end = melody[-1][0]
+    context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
+
+    window = {"context": torch.tensor(notes_to_ids(context, tokenizer)), "target": torch.zeros(0, dtype=torch.long)}
+    ex = with_motifs(window, motif_list, tokenizer)
+    prompt = torch.cat([ex["prefix"], ex["context"]]).unsqueeze(0).to(next(model.parameters()).device)
+
+    model.eval()
+    out = model.generate(prompt, max_new_tokens=max_new_tokens, do_sample=True, temperature=0.9)
+    return out[0, prompt.shape[1]:].tolist()
+
+
+@torch.no_grad()
+def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, guidance=2.0, temperature=0.9):
+    """classifier free guidance on the motif: odds = none + guidance * (with motif - none), 1 is the normal model"""
+    if not motif_list or guidance == 1:
+        return generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens)
+
+    end = melody[-1][0]
+    context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
+    device = next(model.parameters()).device
+
+    window = {"context": torch.tensor(notes_to_ids(context, tokenizer)), "target": torch.zeros(0, dtype=torch.long)}
+    ex = with_motifs(window, motif_list, tokenizer)
+    with_m = torch.cat([ex["prefix"], ex["context"]]).unsqueeze(0).to(device)
+    without = ex["context"].unsqueeze(0).to(device)
+
+    # two runs side by side, each keeps its own cache
+    model.eval()
+    cache_m = DynamicCache()
+    cache_n = DynamicCache()
+    out_m = model(with_m, past_key_values=cache_m, use_cache=True, return_dict=True)
+    out_n = model(without, past_key_values=cache_n, use_cache=True, return_dict=True)
+    res = []
+
+    for _ in range(max_new_tokens):
+        lm = out_m.logits[:, -1].float()
+        ln = out_n.logits[:, -1].float()
+        logits = ln + guidance * (lm - ln)
+
+        nxt = torch.multinomial(F.softmax(logits / temperature, dim=-1), 1)
+        res.append(nxt.item())
+        if nxt.item() == tokenizer.eos_token_id:
+            break
+
+        out_m = model(nxt, past_key_values=cache_m, use_cache=True, return_dict=True)
+        out_n = model(nxt, past_key_values=cache_n, use_cache=True, return_dict=True)
+
+    return res
