@@ -557,7 +557,7 @@ motif_a = [(0.0, 0.3, 60), (0.3, 0.6, 64), (0.6, 0.9, 67), (0.9, 1.2, 60)]  # C-
 motif_b = [(0.0, 0.2, 72), (0.2, 0.4, 69), (0.4, 0.6, 65), (0.6, 0.8, 60)]  # descending, higher register
 
 # switch motifs mid generation: A, B, A
-result_ids = generate_with_motif_switching(
+result_ids, _ = generate_with_motif_switching(
     best_model, tokenizer, best_patched_block, seed_notes,
     motif_sequence=[motif_a, motif_b, motif_a],
     tokens_per_segment=50,

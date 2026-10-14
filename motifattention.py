@@ -47,6 +47,18 @@ class MotifCrossAttention(nn.Module):
         gate = torch.sigmoid(self.gate)
         return hidden_states + gate * attn_out
 
+    def per_token(self, hidden_states, motif_per_token):
+        # each token gets its own motif vector, so a switch can fade instead of cut.
+        # with one key the attention weight is always 1, so mixing vectors = mixing outputs
+        b, n, d = hidden_states.shape
+        q = hidden_states.reshape(b * n, 1, d)
+        kv = motif_per_token[:, :n].reshape(b * n, 1, d)
+
+        attn_out, _ = self.cross_attn(query=q, key=kv, value=kv)
+        gate = torch.sigmoid(self.gate)
+
+        return hidden_states + gate * attn_out.reshape(b, n, d)
+
 
 class BlockWithMotifAttention(nn.Module):
 
@@ -56,6 +68,7 @@ class BlockWithMotifAttention(nn.Module):
         self.motif_attn = MotifCrossAttention(hidden_dim, dropout=dropout)
         self.motif_vectors = None
         self.motif_padding_mask = None
+        self.motif_per_token = None  # (1, seq, hidden), only used for blending
 
     def forward(self, hidden_states, attention_mask=None, **kwargs):
         out = self.original_block(hidden_states, attention_mask, **kwargs)
@@ -66,7 +79,9 @@ class BlockWithMotifAttention(nn.Module):
             hidden_states = out
             extras = []
 
-        if self.motif_vectors is not None:
+        if self.motif_per_token is not None:
+            hidden_states = self.motif_attn.per_token(hidden_states, self.motif_per_token)
+        elif self.motif_vectors is not None:
             hidden_states = self.motif_attn(hidden_states, self.motif_vectors, self.motif_padding_mask)
 
         if extras:
@@ -105,7 +120,7 @@ def motif_notes_to_vector(motif_notes, tokenizer, model):
 
     # mean pool the token embeddings (table is frozen)
     with torch.no_grad():
-        embeds = model.model.tok_embeddings(ids)  # (1, num_tokens, 1536)
+        embeds = model.model.tok_embeddings(ids.to(model.device))  # (1, num_tokens, 1536)
         pooled = embeds.mean(dim=1)
 
     return pooled.squeeze(0)  # (1536,)
@@ -646,21 +661,63 @@ def visualize_example(example_entry, model, tokenizer, patched_block, output_dir
     print(f"saved audio for {piece_id}")
 
 
-def generate_with_motif_switching(model, tokenizer, patched_block, seed_notes, motif_sequence, tokens_per_segment=50):
-    """generate in segments, segment i uses motif_sequence[i]. to hear if the output reacts"""
-    ids = notes_to_token_ids(seed_notes, tokenizer)[:, :MAX_TOKENS]
+def motif_mix(vecs, n, start, seg, fade):
+    """motif vector for every position, segment i uses vecs[i] and switches fade over fade tokens"""
+    rows = []
 
+    for p in range(n):
+        off = max(p - start, 0)  # the seed just uses the first motif
+        i = min(off // seg, len(vecs) - 1)
+        pos = off - i * seg
+        vec = vecs[i]
+
+        # half the fade before the switch, half after
+        if fade and i + 1 < len(vecs) and seg - pos <= fade / 2:
+            w = 0.5 - (seg - pos) / fade
+            vec = (1 - w) * vecs[i] + w * vecs[i + 1]
+        elif fade and i > 0 and pos < fade / 2:
+            w = 0.5 + pos / fade
+            vec = (1 - w) * vecs[i - 1] + w * vecs[i]
+
+        rows.append(vec)
+
+    return torch.stack(rows).unsqueeze(0)  # (1, n, hidden)
+
+
+def generate_with_motif_switching(model, tokenizer, patched_block, seed_notes, motif_sequence, tokens_per_segment=50, fade=20, temperature=0.9, seed_ids=None):
+    """segment i uses motif_sequence[i]. fade=0 is a hard cut, otherwise motifs blend into each other"""
+    # the tokenizer sometimes orders tokens differently, so pass seed_ids to compare runs fairly
+    if seed_ids is None:
+        seed_ids = notes_to_token_ids(seed_notes, tokenizer)[:, :MAX_TOKENS]
+    ids = seed_ids.to(model.device)
+
+    # the seed can end with an end token, then the model thinks the piece is over
+    if ids[0, -1].item() == tokenizer.eos_token_id:
+        ids = ids[:, :-1]
+
+    vecs = [motif_notes_to_vector(m, tokenizer, model) for m in motif_sequence]
+    start = ids.shape[1]
+    total = tokens_per_segment * len(motif_sequence)
+
+    patched_block.motif_vectors = None
+    patched_block.motif_padding_mask = None
+
+    # one token at a time with no cache, slower but every token keeps its own motif
     model.eval()
-    for i, motif_notes in enumerate(motif_sequence):
-        vec = motif_notes_to_vector(motif_notes, tokenizer, model)
-        patched_block.motif_vectors = vec.unsqueeze(0).unsqueeze(0)
-        patched_block.motif_padding_mask = None
+    with torch.no_grad():
+        for _ in range(total):
+            patched_block.motif_per_token = motif_mix(vecs, ids.shape[1], start, tokens_per_segment, fade)
 
-        with torch.no_grad():
-            ids = model.generate(ids, max_new_tokens=tokens_per_segment, do_sample=True, temperature=0.9)
-        print(f"segment {i+1}: {tokens_per_segment} tokens with motif {i+1}")
+            logits = model(ids)[0][:, -1]
+            probs = F.softmax(logits / temperature, dim=-1)
+            nxt = torch.multinomial(probs, 1)
+            ids = torch.cat([ids, nxt], dim=1)
 
-    return ids
+            if nxt.item() == tokenizer.eos_token_id:
+                break
+
+    patched_block.motif_per_token = None
+    return ids, start
 
 
 def test_gate_forcing(model, patched_block, tokenizer, seed_notes, motif_notes, gate_override):
