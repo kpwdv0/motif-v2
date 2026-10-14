@@ -16,14 +16,15 @@ from tokenstuff import CFG, load_pieces, sample_window, generate_guided, notes_t
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.
 # "blend" here means the chunks around a switch get both motifs in the prefix
 
-# python listeningtokens.py <checkpoint> <windows> <guidance>
+# python listeningtokens.py <checkpoint> <windows> <guidance> [neg]
+# neg = guidance pushes away from the motif before the switch instead of away from no motif
 CKPT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/motif/checkpoint_ctx10s.pt")
 N_WINDOWS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
+NEG = "neg" in sys.argv[4:]
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
-SAVE_NOTES = 4  # only keep the notes of the first few windows, the rest just for stats
 
 
 def ids_to_notes(tok, ids):
@@ -60,17 +61,33 @@ def only_cov(notes, m, other):
     return len(mine & {n[2] % 12 for n in notes}) / len(mine)
 
 
+def shape(notes, m):
+    """best share of the motif's intervals (give or take a semitone) found in a row in the melody, so key doesn't matter"""
+    mel = [n[2] for n in skyline_melody([tuple(n[:4]) for n in notes])]
+    want = [b[2] - a[2] for a, b in zip(m, m[1:])]
+    got = [b - a for a, b in zip(mel, mel[1:])]
+    best = 0
+
+    for s in range(len(got) - len(want) + 1):
+        hits = sum(abs(got[s + j] - want[j]) <= 1 for j in range(len(want)))
+        best = max(best, hits / len(want))
+    return best
+
+
 def run(model, tok, cfg, seed_notes, plan, seed):
     torch.manual_seed(seed)
     notes = [list(n) + [80] if len(n) == 3 else list(n) for n in seed_notes]
     gen_start = notes[-1][0]
     chunks = []
 
-    for motifs in plan:
+    for i, motifs in enumerate(plan):
         mel = skyline_melody(notes)
         end = mel[-1][0]
         ctx = [n for n in mel if n[0] > end - cfg["context_seconds"]]
-        gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE)
+
+        # last motifs that were different from these ones
+        neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 else None
+        gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg)
 
         # new notes = whatever decodes from context+gen that wasn't already in the context
         ctx_ids = notes_to_ids(ctx, tok)
@@ -105,7 +122,7 @@ if __name__ == "__main__":
     pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))
     cfg = CFG
     rng = random.Random(5)
-    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}.json"))
+    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}.json"))
 
     res = []
     while len(res) < N_WINDOWS:
@@ -142,11 +159,10 @@ if __name__ == "__main__":
                 seg = [n for n in notes if c["start"] <= n[0] < stop]
                 c["cov_a"] = only_cov(seg, a, b)
                 c["cov_b"] = only_cov(seg, b, a)
+                c["shape_a"] = shape(seg, a)
+                c["shape_b"] = shape(seg, b)
 
-            v = {"name": name, "gen_start": gen_start, "chunks": chunks}
-            if len(res) < SAVE_NOTES:
-                v["notes"] = notes
-            item["versions"].append(v)
+            item["versions"].append({"name": name, "gen_start": gen_start, "chunks": chunks, "notes": notes})
 
             mid = chunks[4:8]
             print(f"window {len(res)} {name}: B in middle chunks {sum(c['cov_b'] for c in mid) / max(len(mid), 1):.2f}, A {sum(c['cov_a'] for c in mid) / max(len(mid), 1):.2f}", flush=True)

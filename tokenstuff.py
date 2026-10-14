@@ -376,8 +376,9 @@ def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60)
 
 
 @torch.no_grad()
-def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, guidance=2.0, temperature=0.9):
-    """classifier free guidance on the motif: odds = none + guidance * (with motif - none), 1 is the normal model"""
+def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, guidance=2.0, temperature=0.9, neg_list=None):
+    """classifier free guidance on the motif: odds = none + guidance * (with motif - none), 1 is the normal model.
+    neg_list swaps "none" for other motifs to push away from (like the one before a switch)"""
     if not motif_list or guidance == 1:
         return generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens)
 
@@ -389,6 +390,10 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
     ex = with_motifs(window, motif_list, tokenizer)
     with_m = torch.cat([ex["prefix"], ex["context"]]).unsqueeze(0).to(device)
     without = ex["context"].unsqueeze(0).to(device)
+
+    if neg_list:
+        neg = with_motifs(window, neg_list, tokenizer)
+        without = torch.cat([neg["prefix"], neg["context"]]).unsqueeze(0).to(device)
 
     # two runs side by side, each keeps its own cache
     model.eval()
