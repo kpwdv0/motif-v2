@@ -37,6 +37,7 @@ if __name__ == "__main__":
     out = [t for t in out[0].tolist() if t != tok.eos_token_id]
 
     name = os.path.basename(CKPT).replace(".pt", "") if CKPT else "base"
+    name += "_" + os.path.basename(PATH).split("--")[-1].replace(".midi", "")[:20]
     mid_path = os.path.join(OUT, f"roll_{name}.mid")
     tok.decode(out).to_midi().save(mid_path)
 

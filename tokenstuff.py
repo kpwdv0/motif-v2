@@ -385,9 +385,10 @@ def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60)
 
 
 @torch.no_grad()
-def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, guidance=2.0, temperature=0.9, neg_list=None):
+def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, guidance=2.0, temperature=0.9, neg_list=None, pitch_only=False):
     """classifier free guidance on the motif: odds = none + guidance * (with motif - none), 1 is the normal model.
-    neg_list swaps "none" for other motifs to push away from (like the one before a switch)"""
+    neg_list swaps "none" for other motifs to push away from (like the one before a switch).
+    pitch_only only pushes on note tokens, onsets and durations come from the model with the motif as normal"""
     if not motif_list or guidance == 1:
         return generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens)
 
@@ -412,10 +413,17 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
     out_n = model(without, past_key_values=cache_n, use_cache=True, return_dict=True)
     res = []
 
+    is_note = torch.zeros(out_m.logits.shape[-1], dtype=torch.bool, device=device)
+    for k, i in tokenizer.get_vocab().items():
+        if isinstance(k, tuple) and k[0] == "piano" and i < len(is_note):
+            is_note[i] = True
+
     for _ in range(max_new_tokens):
         lm = out_m.logits[:, -1].float()
         ln = out_n.logits[:, -1].float()
         logits = ln + guidance * (lm - ln)
+        if pitch_only:
+            logits = torch.where(is_note, logits, lm)
 
         nxt = torch.multinomial(F.softmax(logits / temperature, dim=-1), 1)
         res.append(nxt.item())

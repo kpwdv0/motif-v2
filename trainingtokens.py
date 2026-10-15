@@ -11,6 +11,7 @@ from tokenstuff import CFG, load_pieces, relength_motifs, make_eval_windows, eva
 # python trainingtokens.py eval <checkpoint> ... [full] [long]
 # full = the context is all of the piano instead of just the melody
 # long = 14 note motifs and 6 s targets
+# epochs=3 to train longer than 2
 
 MODEL_NAME = "loubb/aria-medium-base"
 DATA = os.path.expanduser("~/data")
@@ -69,7 +70,8 @@ if __name__ == "__main__":
     else:
         name = sys.argv[2]
         cfg = {**base_cfg, "fresh": "fresh" in sys.argv, "transpose_prob": 0.5 if "transpose" in sys.argv else 0.0}
-        print(cfg, flush=True)
+        epochs = next((int(a[7:]) for a in sys.argv if a.startswith("epochs=")), 2)
+        print(cfg, epochs, flush=True)
 
         train_pieces = load_pieces(ROOT, CSV, "train", os.path.join(DATA, "token-cache-train.pkl"))
         if cfg["motif_len"] != 7:
@@ -79,7 +81,7 @@ if __name__ == "__main__":
 
         # picks the best epoch on the fresh windows since that's what switching needs
         history = train_token_model(model, tokenizer, train_pieces, windows["fresh"], cfg, optimizer,
-                                    num_epochs=2, checkpoint_path=f"checkpoint_{name}.pt")
+                                    num_epochs=epochs, checkpoint_path=f"checkpoint_{name}.pt")
 
         with open(f"history_{name}.json", "w") as f:
             json.dump(history, f, indent=2)

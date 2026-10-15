@@ -25,9 +25,13 @@ GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 NEG = "neg" in sys.argv[4:]
 FULL = "full" in sys.argv[4:]
 LONG = "long" in sys.argv[4:]  # 14 note motifs, for checkpoints trained with long
+PITCH = "pitch" in sys.argv[4:]  # guidance only on notes, not timing
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
+for a in sys.argv[4:]:
+    if a.startswith("chunk="):
+        CHUNK = int(a[6:])
 
 
 def ids_to_notes(tok, ids):
@@ -93,7 +97,7 @@ def run(model, tok, cfg, seed_notes, plan, seed):
 
         # last motifs that were different from these ones
         neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 else None
-        gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg)
+        gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH)
 
         # new notes = whatever decodes from context+gen that wasn't already in the context
         ctx_ids = notes_to_ids(ctx, tok)
@@ -121,7 +125,8 @@ if __name__ == "__main__":
 
     tok = AutoTokenizer.from_pretrained("loubb/aria-medium-base", trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained("loubb/aria-medium-base", trust_remote_code=True)
-    model.load_state_dict(torch.load(CKPT))
+    if CKPT != "base":
+        model.load_state_dict(torch.load(CKPT))
     model = model.to("cuda").eval()
 
     root = os.path.join(DATA, "maestro-v3.0.0")
@@ -131,7 +136,7 @@ if __name__ == "__main__":
         cfg.update(motif_len=14, target_seconds=6.0)
         relength_motifs(pieces, 14)
     rng = random.Random(5)
-    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}.json"))
+    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}.json"))
 
     res = []
     while len(res) < N_WINDOWS:
