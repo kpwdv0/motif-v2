@@ -26,6 +26,7 @@ MOTIF_LEN = 7
 CFG = {
     "context_seconds": 10.0,
     "target_seconds": 2.0,
+    "motif_len": MOTIF_LEN,
     "min_context_seconds": 1.0,
     "max_motifs": 3,
     "motif_cut_prob": 0.75,  # how often the cut is put right before a motif
@@ -98,7 +99,7 @@ def in_context(positions, times, cut, cfg):
 def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     """picks a cut, returns the context/target tokens and the motifs in the target. None if it doesn't work out"""
     melody, raw, motifs = piece["melody"], piece["raw"], piece["motifs"]
-    if len(melody) < MOTIF_LEN + 2:
+    if len(melody) < cfg["motif_len"] + 2:
         return None
 
     times = [n[0] for n in melody]
@@ -107,12 +108,12 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     if lo >= hi:
         return None
 
-    spots = [p for ps in motifs.values() for p in ps if p + MOTIF_LEN <= len(melody)]
+    spots = [p for ps in motifs.values() for p in ps if p + cfg["motif_len"] <= len(melody)]
 
     # fresh = the spot has to be the first time the pattern shows up in the last context_seconds
     if cfg["fresh"]:
         spots = [p for ps in motifs.values() for p in ps
-                 if p + MOTIF_LEN <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
+                 if p + cfg["motif_len"] <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
 
     cut = None
     if spots and (need_motifs or rng.random() < cfg["motif_cut_prob"]):
@@ -134,8 +135,8 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
             continue
 
         for p in ps:
-            if p + MOTIF_LEN <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]:
-                cands.append(melody[p:p + MOTIF_LEN])
+            if p + cfg["motif_len"] <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]:
+                cands.append(melody[p:p + cfg["motif_len"]])
                 break
 
     rng.shuffle(cands)
@@ -193,14 +194,14 @@ def make_train_example(piece, cfg, tokenizer, rng):
     return with_motifs(window, kept, tokenizer)
 
 
-def foreign_motifs(pieces, skip, n, rng):
+def foreign_motifs(pieces, skip, n, rng, length=MOTIF_LEN):
     # motifs from some other piece, for the wrong motif check
     others = [p for p in pieces if p is not skip and p["motifs"]]
 
     for _ in range(20):
         piece = rng.choice(others)
         mel = piece["melody"]
-        res = [mel[ps[0]:ps[0] + MOTIF_LEN] for ps in piece["motifs"].values() if ps[0] + MOTIF_LEN <= len(mel)]
+        res = [mel[ps[0]:ps[0] + length] for ps in piece["motifs"].values() if ps[0] + length <= len(mel)]
         rng.shuffle(res)
         if res:
             return res[:n]
@@ -253,6 +254,12 @@ def batch_loss(model, batch):
     return loss, (labels[:, 1:] != IGNORE).sum().item()
 
 
+def relength_motifs(pieces, motif_len):
+    # the cache has 7 note motifs, this finds them again at another length
+    for piece in pieces:
+        piece["motifs"] = find_motifs(piece["melody"], window_size=motif_len - 1)
+
+
 def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
     # picked once so every model gets scored on the same cuts
     rng = random.Random(seed)
@@ -266,7 +273,7 @@ def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
         if w is None:
             continue
 
-        w["wrong"] = foreign_motifs(pieces, piece, len(w["motif_cands"]), rng)
+        w["wrong"] = foreign_motifs(pieces, piece, len(w["motif_cands"]), rng, cfg["motif_len"])
         w["shifted"] = [shift_motif(m, rng) for m in w["motif_cands"]]
         windows.append(w)
 

@@ -5,11 +5,12 @@ import sys
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from tokenstuff import CFG, load_pieces, make_eval_windows, eval_token_model, train_token_model
+from tokenstuff import CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
 
-# python trainingtokens.py train <name> [fresh] [transpose] [full]
-# python trainingtokens.py eval <checkpoint> ... [full]
+# python trainingtokens.py train <name> [fresh] [transpose] [full] [long]
+# python trainingtokens.py eval <checkpoint> ... [full] [long]
 # full = the context is all of the piano instead of just the melody
+# long = 14 note motifs and 6 s targets
 
 MODEL_NAME = "loubb/aria-medium-base"
 DATA = os.path.expanduser("~/data")
@@ -37,15 +38,21 @@ def load_model(ckpt=None):
 if __name__ == "__main__":
     mode = sys.argv[1]
     base_cfg = {**CFG, "full_context": "full" in sys.argv}
+
+    # long = 14 note motifs and 6 s targets instead of 7 and 2
+    if "long" in sys.argv:
+        base_cfg.update(motif_len=14, target_seconds=6.0)
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, trust_remote_code=True)
     val_pieces = load_pieces(ROOT, CSV, "validation", os.path.join(DATA, "token-cache-validation.pkl"))
+    if base_cfg["motif_len"] != 7:
+        relength_motifs(val_pieces, base_cfg["motif_len"])
     windows = get_eval_windows(tokenizer, val_pieces, base_cfg)
     print(f"{len(windows['normal'])} normal, {len(windows['fresh'])} fresh eval windows", flush=True)
 
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a != "full"]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long")]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}
@@ -65,6 +72,8 @@ if __name__ == "__main__":
         print(cfg, flush=True)
 
         train_pieces = load_pieces(ROOT, CSV, "train", os.path.join(DATA, "token-cache-train.pkl"))
+        if cfg["motif_len"] != 7:
+            relength_motifs(train_pieces, cfg["motif_len"])
         model = load_model()
         optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-5)
 

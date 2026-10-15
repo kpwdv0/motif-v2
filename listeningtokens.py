@@ -10,7 +10,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from doingstuff import skyline_melody
-from tokenstuff import CFG, load_pieces, sample_window, generate_guided, notes_to_ids, foreign_motifs
+from tokenstuff import CFG, load_pieces, relength_motifs, sample_window, generate_guided, notes_to_ids, foreign_motifs
 
 # same as listeningstuff but for the motif token model: motifs go in front of the prompt,
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.
@@ -24,6 +24,7 @@ N_WINDOWS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 NEG = "neg" in sys.argv[4:]
 FULL = "full" in sys.argv[4:]
+LONG = "long" in sys.argv[4:]  # 14 note motifs, for checkpoints trained with long
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
@@ -48,9 +49,12 @@ def pick_other_motif(pieces, piece, a, rng):
     # so if B's notes show up after the switch it's because of B, not the key
     a_pc = {n[2] % 12 for n in a}
 
+    # long motifs use more pitch classes so let them share a few more
+    limit = max(2, len(a_pc) // 2)
+
     for _ in range(30):
-        for m in foreign_motifs(pieces, piece, 3, rng):
-            if len({n[2] % 12 for n in m} & a_pc) <= 2:
+        for m in foreign_motifs(pieces, piece, 3, rng, len(a)):
+            if len({n[2] % 12 for n in m} & a_pc) <= limit:
                 return [tuple(n) for n in m]
     return None
 
@@ -123,8 +127,11 @@ if __name__ == "__main__":
     root = os.path.join(DATA, "maestro-v3.0.0")
     pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))
     cfg = {**CFG, "full_context": FULL}
+    if LONG:
+        cfg.update(motif_len=14, target_seconds=6.0)
+        relength_motifs(pieces, 14)
     rng = random.Random(5)
-    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}.json"))
+    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}.json"))
 
     res = []
     while len(res) < N_WINDOWS:
