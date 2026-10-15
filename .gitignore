@@ -7,3 +7,4 @@ llm-precomputed/
 *.log
 listening/
 listening-tokens/
+rolls/
