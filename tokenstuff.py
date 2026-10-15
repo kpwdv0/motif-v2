@@ -33,6 +33,7 @@ CFG = {
     "max_seq_len": 1024,
     "transpose_prob": 0.0,  # chance a prefix motif gets moved to another key
     "fresh": False,  # only use motifs that aren't already somewhere in the context
+    "full_context": False,  # context is all of the piano, not just the melody
 }
 
 
@@ -121,7 +122,8 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         cut = rng.uniform(lo, hi)
     cut = min(max(cut, lo), hi)
 
-    context = [n for n in melody if cut - cfg["context_seconds"] <= n[0] < cut]
+    source = raw if cfg["full_context"] else melody
+    context = [n for n in source if cut - cfg["context_seconds"] <= n[0] < cut]
     target = [n for n in raw if cut <= n[0] < cut + cfg["target_seconds"]]
     if len(context) < 2 or len(target) < 2:
         return None

@@ -16,12 +16,14 @@ from tokenstuff import CFG, load_pieces, sample_window, generate_guided, notes_t
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.
 # "blend" here means the chunks around a switch get both motifs in the prefix
 
-# python listeningtokens.py <checkpoint> <windows> <guidance> [neg]
+# python listeningtokens.py <checkpoint> <windows> <guidance> [neg] [full]
 # neg = guidance pushes away from the motif before the switch instead of away from no motif
+# full = the model sees all of the piano, not just the melody (for checkpoints trained with full)
 CKPT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/motif/checkpoint_ctx10s.pt")
 N_WINDOWS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 NEG = "neg" in sys.argv[4:]
+FULL = "full" in sys.argv[4:]
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
@@ -81,7 +83,7 @@ def run(model, tok, cfg, seed_notes, plan, seed):
     chunks = []
 
     for i, motifs in enumerate(plan):
-        mel = skyline_melody(notes)
+        mel = notes if cfg["full_context"] else skyline_melody(notes)
         end = mel[-1][0]
         ctx = [n for n in mel if n[0] > end - cfg["context_seconds"]]
 
@@ -120,9 +122,9 @@ if __name__ == "__main__":
 
     root = os.path.join(DATA, "maestro-v3.0.0")
     pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))
-    cfg = CFG
+    cfg = {**CFG, "full_context": FULL}
     rng = random.Random(5)
-    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}.json"))
+    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}.json"))
 
     res = []
     while len(res) < N_WINDOWS:
