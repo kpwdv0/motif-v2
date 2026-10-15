@@ -30,8 +30,8 @@ DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
 for a in sys.argv[4:]:
-    if a.startswith("chunk="):
-        CHUNK = int(a[6:])
+    if a.startswith("chunk"):  # like chunk180, no = since windows bat files split on it
+        CHUNK = int(a[5:])
 
 
 def ids_to_notes(tok, ids):

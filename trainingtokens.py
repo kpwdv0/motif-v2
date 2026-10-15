@@ -11,7 +11,7 @@ from tokenstuff import CFG, load_pieces, relength_motifs, make_eval_windows, eva
 # python trainingtokens.py eval <checkpoint> ... [full] [long]
 # full = the context is all of the piano instead of just the melody
 # long = 14 note motifs and 6 s targets
-# epochs=3 to train longer than 2
+# epochs3 to train longer than 2
 
 MODEL_NAME = "loubb/aria-medium-base"
 DATA = os.path.expanduser("~/data")
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     else:
         name = sys.argv[2]
         cfg = {**base_cfg, "fresh": "fresh" in sys.argv, "transpose_prob": 0.5 if "transpose" in sys.argv else 0.0}
-        epochs = next((int(a[7:]) for a in sys.argv if a.startswith("epochs=")), 2)
+        epochs = next((int(a[6:]) for a in sys.argv if a.startswith("epochs")), 2)
         print(cfg, epochs, flush=True)
 
         train_pieces = load_pieces(ROOT, CSV, "train", os.path.join(DATA, "token-cache-train.pkl"))
