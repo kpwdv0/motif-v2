@@ -83,9 +83,11 @@ if __name__ == "__main__":
     # one picture with everything
     fig, axes = plt.subplots(len(versions) + 1, 1, figsize=(16, 3 * len(versions) + 2.5))
 
+    # b goes right after a
+    gap = a[len(w["a"]) - 1][1] + 0.5
     draw_motif(axes[0], [[s, e, p, v] for s, e, p, v in a[:len(w["a"])]], "#3b7dd8")
-    draw_motif(axes[0], [[s + 2.5, e + 2.5, p, v] for s, e, p, v in b[:len(w["b"])]], "#e0702a")
-    axes[0].set_xlim(0, 5)
+    draw_motif(axes[0], [[s + gap, e + gap, p, v] for s, e, p, v in b[:len(w["b"])]], "#e0702a")
+    axes[0].set_xlim(0, gap + b[len(w["b"]) - 1][1] + 0.3)
     axes[0].set_title("motif A (blue) and motif B (orange)")
 
     end = max(x[4] for x in versions)
