@@ -136,7 +136,8 @@ if __name__ == "__main__":
         cfg.update(motif_len=14, target_seconds=6.0)
         relength_motifs(pieces, 14)
     rng = random.Random(5)
-    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}.json"))
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}"
+    out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
     while len(res) < N_WINDOWS:
