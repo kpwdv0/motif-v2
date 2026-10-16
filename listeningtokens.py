@@ -25,6 +25,7 @@ GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 NEG = "neg" in sys.argv[4:]
 FULL = "full" in sys.argv[4:]
 LONG = "long" in sys.argv[4:]  # 14 note motifs, for checkpoints trained with long
+EXACT = "exact" in sys.argv[4:]  # motifs that repeat with the same steps and rhythm
 PITCH = "pitch" in sys.argv[4:]  # guidance only on notes, not timing
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -134,9 +135,10 @@ if __name__ == "__main__":
     cfg = {**CFG, "full_context": FULL}
     if LONG:
         cfg.update(motif_len=14, target_seconds=6.0)
-        relength_motifs(pieces, 14)
+    if LONG or EXACT:
+        relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []

@@ -1,0 +1,69 @@
+import json
+import sys
+
+# strict check for the switching runs: did the motif come out with the same notes and a similar rhythm
+# python strictstuff.py <listening-tokens json>
+
+TOL = 0.3  # each gap can be off by this much (or 80 ms)
+
+
+def strict(notes, m, transpose=False):
+    """best share of the motif's notes found in order, exact pitch, each gap within TOL of the motif's gap"""
+    on = sorted((n[0], n[2]) for n in notes)
+    gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
+    best = 0
+
+    for t0, p0 in on:
+        shift = p0 - m[0][2] if transpose else 0
+        if not transpose and p0 != m[0][2]:
+            continue
+
+        # missed notes are skipped, the next one is expected that much later
+        hit, last, owed = 1, t0, 0.0
+        for k, g in enumerate(gaps):
+            owed += g
+            want = last + owed
+            slack = max(0.08, TOL * owed)
+            found = [t for t, p in on if p == m[k + 1][2] + shift and abs(t - want) <= slack]
+
+            if found:
+                hit += 1
+                last = min(found, key=lambda t: abs(t - want))
+                owed = 0.0
+
+        best = max(best, hit / len(m))
+
+    return best
+
+
+def b_section(v):
+    # from the first B chunk to the end of the last one
+    chunks = v["chunks"]
+    ends = [c["start"] for c in chunks[1:]] + [1e9]
+    spans = [(c["start"], e) for c, e in zip(chunks, ends) if c["label"] == "B"]
+    return (spans[0][0], spans[-1][1]) if spans else None
+
+
+if __name__ == "__main__":
+    data = json.load(open(sys.argv[1]))
+    rows = {"B on": [], "same spot, A A A": [], "same spot, no motif": []}
+    whole = 0
+
+    for w in data:
+        vs = {v["name"]: v for v in w["versions"]}
+        span = b_section(vs["A B A cut"])
+        if span is None:
+            continue
+
+        for row, name in [("B on", "A B A cut"), ("same spot, A A A", "A A A"), ("same spot, no motif", "no motif")]:
+            notes = [n for n in vs[name]["notes"] if span[0] <= n[0] < span[1]]
+            rows[row].append((strict(notes, w["b"]), strict(notes, w["b"], True)))
+
+        whole += rows["B on"][-1][0] == 1.0
+
+    print(f"motif length {len(data[0]['b'])}, {len(rows['B on'])} pieces")
+    print("                      exact pitch  any key")
+    for row, vals in rows.items():
+        print(f"{row:22s} {sum(v[0] for v in vals) / len(vals):.2f}         {sum(v[1] for v in vals) / len(vals):.2f}")
+
+    print(f"B came out whole and exact in {whole} of {len(rows['B on'])} pieces")

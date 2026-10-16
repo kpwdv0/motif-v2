@@ -12,6 +12,7 @@ from tokenstuff import CFG, load_pieces, relength_motifs, make_eval_windows, eva
 # full = the context is all of the piano instead of just the melody
 # long = 14 note motifs and 6 s targets
 # epochs3 to train longer than 2
+# exact = only motifs that repeat with the same steps and a similar rhythm, weight3 = motif notes count 3x in the loss
 
 MODEL_NAME = "loubb/aria-medium-base"
 DATA = os.path.expanduser("~/data")
@@ -43,17 +44,18 @@ if __name__ == "__main__":
     # long = 14 note motifs and 6 s targets instead of 7 and 2
     if "long" in sys.argv:
         base_cfg.update(motif_len=14, target_seconds=6.0)
+    exact = "exact" in sys.argv
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, trust_remote_code=True)
     val_pieces = load_pieces(ROOT, CSV, "validation", os.path.join(DATA, "token-cache-validation.pkl"))
-    if base_cfg["motif_len"] != 7:
-        relength_motifs(val_pieces, base_cfg["motif_len"])
+    if base_cfg["motif_len"] != 7 or exact:
+        relength_motifs(val_pieces, base_cfg["motif_len"], exact)
     windows = get_eval_windows(tokenizer, val_pieces, base_cfg)
     print(f"{len(windows['normal'])} normal, {len(windows['fresh'])} fresh eval windows", flush=True)
 
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long")]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact")]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}
@@ -70,12 +72,13 @@ if __name__ == "__main__":
     else:
         name = sys.argv[2]
         cfg = {**base_cfg, "fresh": "fresh" in sys.argv, "transpose_prob": 0.5 if "transpose" in sys.argv else 0.0}
+        cfg["motif_weight"] = next((float(a[6:]) for a in sys.argv if a.startswith("weight")), 1.0)
         epochs = next((int(a[6:]) for a in sys.argv if a.startswith("epochs")), 2)
         print(cfg, epochs, flush=True)
 
         train_pieces = load_pieces(ROOT, CSV, "train", os.path.join(DATA, "token-cache-train.pkl"))
-        if cfg["motif_len"] != 7:
-            relength_motifs(train_pieces, cfg["motif_len"])
+        if cfg["motif_len"] != 7 or exact:
+            relength_motifs(train_pieces, cfg["motif_len"], exact)
         model = load_model()
         optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-5)
 

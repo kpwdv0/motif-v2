@@ -12,7 +12,7 @@ from ariautils.midi import MidiDict
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import DynamicCache
 
-from doingstuff import loadnotes, skyline_melody, find_motifs
+from doingstuff import loadnotes, skyline_melody, find_motifs, is_periodic
 
 # motifs as tokens instead of cross attention. a sequence looks like
 #   [motif 1] [motif 2] ... [context] [target]
@@ -34,6 +34,7 @@ CFG = {
     "max_seq_len": 1024,
     "transpose_prob": 0.0,  # chance a prefix motif gets moved to another key
     "fresh": False,  # only use motifs that aren't already somewhere in the context
+    "motif_weight": 1.0,  # extra loss weight on the target tokens that play a prefix motif
     "full_context": False,  # context is all of the piano, not just the melody
 }
 
@@ -148,7 +149,7 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     if ids is None:
         return None
 
-    return {"context": ids[0], "target": ids[1], "cut": cut, "context_notes": context, "target_notes": target, "motif_cands": cands}
+    return {"context": ids[0], "target": ids[1], "cut": cut, "offset": context[0][0], "context_notes": context, "target_notes": target, "motif_cands": cands}
 
 
 def tokenize_window(context, target, tokenizer):
@@ -189,9 +190,37 @@ def make_train_example(piece, cfg, tokenizer, rng):
     kept = [m for m in window["motif_cands"] if rng.random() >= drop]
 
     # the target keeps the piece's key so a moved motif has to get moved back
+    weights = motif_weights(window, kept, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
     kept = [shift_motif(m, rng) if rng.random() < cfg["transpose_prob"] else m for m in kept]
 
-    return with_motifs(window, kept, tokenizer)
+    ex = with_motifs(window, kept, tokenizer)
+    ex["weights"] = weights
+    return ex
+
+
+def motif_weights(window, motif_list, tokenizer, weight):
+    """weight per target token, the pitch/onset/dur tokens of notes that belong to a prefix motif get more"""
+    ids = torch.cat([window["context"], window["target"]]).tolist()
+    toks = tokenizer._tokenizer.decode(ids)
+    n_ctx = len(window["context"])
+    want = [(p, s - window["offset"]) for m in motif_list for s, e, p in m]
+    res = torch.ones(len(window["target"]))
+
+    # walk the tokens keeping track of time, <T> = 5 more seconds
+    base = 0
+    for i, t in enumerate(toks):
+        if t == "<T>":
+            base += 5.0
+            continue
+
+        if isinstance(t, tuple) and t[0] == "piano" and i + 1 < len(toks) and isinstance(toks[i + 1], tuple) and toks[i + 1][0] == "onset":
+            when = base + toks[i + 1][1] / 1000
+            if i >= n_ctx and any(p == t[1] and abs(s - when) <= 0.02 for p, s in want):
+                for j in range(i, min(i + 3, len(toks))):
+                    if j >= n_ctx:
+                        res[j - n_ctx] = weight
+
+    return res
 
 
 def foreign_motifs(pieces, skip, n, rng, length=MOTIF_LEN):
@@ -213,6 +242,7 @@ def collate(examples, max_seq_len=1024):
     # if it's too long cut the oldest part of the context, motifs and target always stay
     seqs = []
     starts = []
+    wts = []
 
     for ex in examples:
         prefix, context, target = ex["prefix"], ex["context"], ex["target"]
@@ -225,6 +255,7 @@ def collate(examples, max_seq_len=1024):
         if start < len(seq):
             seqs.append(seq)
             starts.append(start)
+            wts.append(ex.get("weights"))
 
     if not seqs:
         return None
@@ -233,31 +264,74 @@ def collate(examples, max_seq_len=1024):
     input_ids = torch.full((len(seqs), longest), PAD_ID, dtype=torch.long)
     mask = torch.zeros((len(seqs), longest), dtype=torch.long)
     labels = torch.full((len(seqs), longest), IGNORE, dtype=torch.long)
+    weights = torch.ones((len(seqs), longest))
 
     for i, (seq, start) in enumerate(zip(seqs, starts)):
         input_ids[i, :len(seq)] = seq
         mask[i, :len(seq)] = 1
         labels[i, start:len(seq)] = seq[start:]
+        if wts[i] is not None:
+            weights[i, start:len(seq)] = wts[i]
 
-    return input_ids, mask, labels
+    return input_ids, mask, labels, weights
 
 
 def batch_loss(model, batch):
     device = next(model.parameters()).device
-    input_ids, mask, labels = [t.to(device) for t in batch]
+    input_ids, mask, labels, weights = [t.to(device) for t in batch]
 
     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
         logits = model(input_ids, attention_mask=mask)[0]
 
     loss = F.cross_entropy(logits[:, :-1].float().reshape(-1, logits.size(-1)), labels[:, 1:].reshape(-1),
-                           ignore_index=IGNORE, reduction="sum")
+                           ignore_index=IGNORE, reduction="none")
+    loss = (loss * weights[:, 1:].reshape(-1)).sum()
     return loss, (labels[:, 1:] != IGNORE).sum().item()
 
 
-def relength_motifs(pieces, motif_len):
+def find_exact_motifs(melody, length, tol=0.25):
+    """repeats with the exact same steps between notes and gaps within tol (or 60 ms) of each other.
+    returns {key: positions} like find_motifs"""
+    pitches = [n[2] for n in melody]
+    onsets = [n[0] for n in melody]
+    groups = {}
+
+    for i in range(len(melody) - length + 1):
+        steps = tuple(pitches[i + k + 1] - pitches[i + k] for k in range(length - 1))
+        if is_periodic(steps) or len(set(steps)) < 2:
+            continue
+        groups.setdefault(steps, []).append(i)
+
+    def gaps(i):
+        return [onsets[i + k + 1] - onsets[i + k] for k in range(length - 1)]
+
+    def close(g1, g2):
+        return all(abs(x - y) <= max(0.06, tol * max(x, y)) for x, y in zip(g1, g2))
+
+    motifs = {}
+    for steps, ps in groups.items():
+        # no overlapping repeats
+        ps = [p for j, p in enumerate(ps) if j == 0 or p >= ps[j - 1] + length]
+        left = list(ps)
+
+        # split by rhythm, every member has to be close to the first one
+        while len(left) >= 2:
+            first = gaps(left[0])
+            same = [p for p in left if close(gaps(p), first)]
+            if len(same) >= 2:
+                motifs[(steps, left[0])] = same
+            left = [p for p in left if p not in same]
+
+    return motifs
+
+
+def relength_motifs(pieces, motif_len, exact=False):
     # the cache has 7 note motifs, this finds them again at another length
     for piece in pieces:
-        piece["motifs"] = find_motifs(piece["melody"], window_size=motif_len - 1)
+        if exact:
+            piece["motifs"] = find_exact_motifs(piece["melody"], motif_len)
+        else:
+            piece["motifs"] = find_motifs(piece["melody"], window_size=motif_len - 1)
 
 
 def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
