@@ -156,4 +156,10 @@ if __name__ == "__main__":
         title = f"piece {i}: A then B then A (red line = model takes over)"
         na, nb = draw(w, v, title, os.path.join(folder, "piano_roll.png"))
 
+        # same piece with the blended handover, to compare
+        vb = {x["name"]: x for x in w["versions"]}["A B A blend"]
+        t0 = vb["gen_start"] - LEAD
+        save_midi([[s - t0, e - t0, p, vel] for s, e, p, vel in vb["notes"] if s >= t0], os.path.join(folder, "clip_blend.mid"))
+        draw(w, vb, f"piece {i}: A then B then A, blended handover (red line = model takes over)", os.path.join(folder, "piano_roll_blend.png"))
+
         print(f"clip {rank + 1}: piece {i}, B in B part {b:.2f}, A in A parts {a:.2f}, colored {na} A notes and {nb} B notes")
