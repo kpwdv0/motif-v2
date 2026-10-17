@@ -33,6 +33,10 @@ CHUNK = 60  # tokens, about 2s which is what it was trained to fill
 for a in sys.argv[4:]:
     if a.startswith("chunk"):  # like chunk180, no = since windows bat files split on it
         CHUNK = int(a[5:])
+CTX = None  # ctx30 = the model looks back 30 s while generating instead of 10, the seed music stays the same
+for a in sys.argv[4:]:
+    if a.startswith("ctx"):
+        CTX = float(a[3:])
 
 
 def ids_to_notes(tok, ids):
@@ -138,7 +142,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
@@ -166,7 +170,8 @@ if __name__ == "__main__":
 
         for name, labs in labels.items():
             plan = [which[l] for l in labs]
-            notes, gen_start, chunks = run(model, tok, cfg, w["context_notes"], plan, seed=len(res))
+            gen_cfg = {**cfg, "context_seconds": CTX} if CTX else cfg
+            notes, gen_start, chunks = run(model, tok, gen_cfg, w["context_notes"], plan, seed=len(res))
             for c, lab in zip(chunks, labs):
                 c["label"] = lab
 
