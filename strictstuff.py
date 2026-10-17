@@ -37,14 +37,15 @@ def strict(notes, m, transpose=False):
     return best
 
 
-def find_runs(notes, m):
-    """every place the motif shows up (same pitches, similar gaps), as lists of note indexes"""
+def find_runs(notes, m, transpose=False):
+    """every place the motif shows up (same pitches, similar gaps), as lists of note indexes. transpose = in any key"""
     order = sorted(range(len(notes)), key=lambda i: notes[i][0])
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
     runs = []
 
     for i0 in order:
-        if notes[i0][2] != m[0][2]:
+        shift = notes[i0][2] - m[0][2] if transpose else 0
+        if not transpose and shift != 0:
             continue
 
         # same walk as strictstuff, but keep which notes were hit
@@ -53,7 +54,7 @@ def find_runs(notes, m):
             owed += g
             want = last + owed
             slack = max(0.08, TOL * owed)
-            found = [i for i in order if notes[i][2] == m[k + 1][2] and abs(notes[i][0] - want) <= slack]
+            found = [i for i in order if notes[i][2] == m[k + 1][2] + shift and abs(notes[i][0] - want) <= slack]
 
             if found:
                 best = min(found, key=lambda i: abs(notes[i][0] - want))

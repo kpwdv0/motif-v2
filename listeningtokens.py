@@ -30,6 +30,7 @@ EXACT = "exact" in sys.argv[4:]  # motifs that repeat with the same steps and rh
 PITCH = "pitch" in sys.argv[4:]  # guidance only on notes, not timing
 SPACE = "space" in sys.argv[4:]  # push less right after the motif played and more when it hasn't for a while
 FADE = "fade" in sys.argv[4:]  # blend fades the strength over from one motif to the other instead of giving both
+KEYS = "keys" in sys.argv[4:]  # for models trained with transpose: the motif counts in any key when spacing it out
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -97,7 +98,7 @@ def since_last(notes, m):
     # seconds since the motif last finished, looking at the last 30 s
     end = notes[-1][0]
     recent = [n for n in notes if n[0] > end - 30]
-    runs = find_runs(recent, m)
+    runs = find_runs(recent, m, KEYS)
     if not runs:
         return 99.0
     return end - max(recent[i][0] for run in runs for i in run)
@@ -168,7 +169,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
