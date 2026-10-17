@@ -65,7 +65,8 @@ def draw(w, v, title, path):
     model = [i for i, n in enumerate(notes) if n[0] >= LEAD]
     sub = [notes[i] for i in model]
     color = {}
-    for runs, c in ((find_runs(sub, w["a"]), "#2f6fd6"), (find_runs(sub, w["b"]), "#e0661f")):
+    # same pitch or whole octaves up or down still counts
+    for runs, c in ((find_runs(sub, w["a"], True, True), "#2f6fd6"), (find_runs(sub, w["b"], True, True), "#e0661f")):
         for run in runs:
             for i in run:
                 color[model[i]] = c
