@@ -31,6 +31,7 @@ PITCH = "pitch" in sys.argv[4:]  # guidance only on notes, not timing
 SPACE = "space" in sys.argv[4:]  # push less right after the motif played and more when it hasn't for a while
 FADE = "fade" in sys.argv[4:]  # blend fades the strength over from one motif to the other instead of giving both
 KEYS = "keys" in sys.argv[4:]  # for models trained with transpose: the motif counts in any key when spacing it out
+FITKEY = "fitkey" in sys.argv[4:]  # a motif that comes on gets moved into the key the music is in right now
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -111,11 +112,26 @@ def strength(notes, m):
     return min(max((t - SPACE_LO) / (SPACE_HI - SPACE_LO), 0.0), 1.0)
 
 
+def fit_key(notes, m):
+    # the 7 pitch classes played most in the last 8 s are about the key, move the motif so most of it lands in them
+    end = notes[-1][0]
+    weight = Counter()
+    for n in notes:
+        if n[0] > end - 8:
+            weight[n[2] % 12] += min(n[1] - n[0], 1.0)
+    scale = {pc for pc, _ in weight.most_common(7)}
+
+    # ties go to the smallest move
+    k = max(range(-6, 6), key=lambda k: (sum((p + k) % 12 in scale for s, e, p in m), -abs(k)))
+    return [(s, e, p + k) for s, e, p in m], k
+
+
 def run(model, tok, cfg, seed_notes, plan, seed):
     torch.manual_seed(seed)
     notes = [list(n) + [80] if len(n) == 3 else list(n) for n in seed_notes]
     gen_start = notes[-1][0]
     chunks = []
+    moved, last = {}, []
 
     for i, motifs in enumerate(plan):
         mel = notes if cfg["full_context"] else skyline_melody(notes)
@@ -124,6 +140,20 @@ def run(model, tok, cfg, seed_notes, plan, seed):
 
         # last motifs that were different from these ones
         neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 else None
+
+        shifts = []
+        if FITKEY:
+            # pick the key when the motif comes on, then it stays in that key until it goes off
+            now = [m for m, w in motifs] if SPACE or FADE else motifs
+            for m in now:
+                if not any(m is x for x in last):
+                    moved[id(m)] = fit_key(notes, m)
+            last = now
+            shifts = [moved[id(m)][1] for m in now]
+            if SPACE or FADE:
+                motifs = [(moved[id(m)][0], w) for m, w in motifs]
+            else:
+                motifs = [moved[id(m)][0] for m in motifs]
         if SPACE or FADE:
             # plan items are (motif, fade weight) here
             parts = [(m, GUIDANCE * w * (strength(notes, m) if SPACE else 1)) for m, w in motifs]
@@ -146,7 +176,7 @@ def run(model, tok, cfg, seed_notes, plan, seed):
         if not new:
             break
 
-        chunks.append({"start": min(n[0] for n in new), "motifs": len(motifs), "new": len(new)})
+        chunks.append({"start": min(n[0] for n in new), "motifs": len(motifs), "new": len(new), "shifts": shifts})
         notes += new
 
     return notes, gen_start, chunks
@@ -169,7 +199,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
