@@ -5,7 +5,7 @@ import sys
 import matplotlib.pyplot as plt
 import pretty_midi
 
-from strictstuff import TOL, b_section, strict
+from strictstuff import b_section, find_runs, strict
 
 # finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
 # python clipstuff.py <listening-tokens json> [how many] [out folder]
@@ -14,7 +14,6 @@ PATH = sys.argv[1]
 HOW_MANY = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 OUT = sys.argv[3] if len(sys.argv) > 3 else "clips"
 LEAD = 3.0  # seconds of real piano before the model takes over
-KEEP = 0.6  # a run counts as the motif if this much of it is there
 BANDS = {"-": "white", "A": "#e6f0ff", "B": "#fff0e6", "AB": "#f2ecf8", "BA": "#f2ecf8"}
 
 
@@ -26,42 +25,6 @@ def save_midi(notes, path):
         inst.notes.append(pretty_midi.Note(velocity=int(v), pitch=int(p), start=s, end=e))
     midi.instruments.append(inst)
     midi.write(path)
-
-
-def find_runs(notes, m):
-    """every place the motif shows up (same pitches, similar gaps), as lists of note indexes"""
-    order = sorted(range(len(notes)), key=lambda i: notes[i][0])
-    gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
-    runs = []
-
-    for i0 in order:
-        if notes[i0][2] != m[0][2]:
-            continue
-
-        # same walk as strictstuff, but keep which notes were hit
-        run, last, owed = [i0], notes[i0][0], 0.0
-        for k, g in enumerate(gaps):
-            owed += g
-            want = last + owed
-            slack = max(0.08, TOL * owed)
-            found = [i for i in order if notes[i][2] == m[k + 1][2] and abs(notes[i][0] - want) <= slack]
-
-            if found:
-                best = min(found, key=lambda i: abs(notes[i][0] - want))
-                run.append(best)
-                last = notes[best][0]
-                owed = 0.0
-
-        if len(run) >= KEEP * len(m):
-            runs.append(run)
-
-    # longest runs first, and no note gets used twice
-    used, keep = set(), []
-    for run in sorted(runs, key=len, reverse=True):
-        if not used & set(run):
-            keep.append(run)
-            used |= set(run)
-    return keep
 
 
 def section_scores(w):

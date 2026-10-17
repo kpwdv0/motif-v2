@@ -5,6 +5,7 @@ import sys
 # python strictstuff.py <listening-tokens json>
 
 TOL = 0.3  # each gap can be off by this much (or 80 ms)
+KEEP = 0.6  # a run counts as the motif if this much of it is there
 
 
 def strict(notes, m, transpose=False):
@@ -34,6 +35,42 @@ def strict(notes, m, transpose=False):
         best = max(best, hit / len(m))
 
     return best
+
+
+def find_runs(notes, m):
+    """every place the motif shows up (same pitches, similar gaps), as lists of note indexes"""
+    order = sorted(range(len(notes)), key=lambda i: notes[i][0])
+    gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
+    runs = []
+
+    for i0 in order:
+        if notes[i0][2] != m[0][2]:
+            continue
+
+        # same walk as strictstuff, but keep which notes were hit
+        run, last, owed = [i0], notes[i0][0], 0.0
+        for k, g in enumerate(gaps):
+            owed += g
+            want = last + owed
+            slack = max(0.08, TOL * owed)
+            found = [i for i in order if notes[i][2] == m[k + 1][2] and abs(notes[i][0] - want) <= slack]
+
+            if found:
+                best = min(found, key=lambda i: abs(notes[i][0] - want))
+                run.append(best)
+                last = notes[best][0]
+                owed = 0.0
+
+        if len(run) >= KEEP * len(m):
+            runs.append(run)
+
+    # longest runs first, and no note gets used twice
+    used, keep = set(), []
+    for run in sorted(runs, key=len, reverse=True):
+        if not used & set(run):
+            keep.append(run)
+            used |= set(run)
+    return keep
 
 
 def b_section(v):

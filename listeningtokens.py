@@ -10,7 +10,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from doingstuff import skyline_melody
-from tokenstuff import CFG, load_pieces, relength_motifs, sample_window, generate_guided, notes_to_ids, foreign_motifs
+from strictstuff import find_runs
+from tokenstuff import CFG, load_pieces, relength_motifs, sample_window, generate_guided, generate_mix, notes_to_ids, foreign_motifs
 
 # same as listeningstuff but for the motif token model: motifs go in front of the prompt,
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.
@@ -27,6 +28,9 @@ FULL = "full" in sys.argv[4:]
 LONG = "long" in sys.argv[4:]  # 14 note motifs, for checkpoints trained with long
 EXACT = "exact" in sys.argv[4:]  # motifs that repeat with the same steps and rhythm
 PITCH = "pitch" in sys.argv[4:]  # guidance only on notes, not timing
+SPACE = "space" in sys.argv[4:]  # push less right after the motif played and more when it hasn't for a while
+FADE = "fade" in sys.argv[4:]  # blend fades the strength over from one motif to the other instead of giving both
+SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
@@ -89,6 +93,23 @@ def shape(notes, m):
     return best
 
 
+def since_last(notes, m):
+    # seconds since the motif last finished, looking at the last 30 s
+    end = notes[-1][0]
+    recent = [n for n in notes if n[0] > end - 30]
+    runs = find_runs(recent, m)
+    if not runs:
+        return 99.0
+    return end - max(recent[i][0] for run in runs for i in run)
+
+
+def strength(notes, m):
+    t = since_last(notes, m)
+    if t > 2 * SPACE_HI:
+        return 4 / 3  # been a long time, push a bit harder
+    return min(max((t - SPACE_LO) / (SPACE_HI - SPACE_LO), 0.0), 1.0)
+
+
 def run(model, tok, cfg, seed_notes, plan, seed):
     torch.manual_seed(seed)
     notes = [list(n) + [80] if len(n) == 3 else list(n) for n in seed_notes]
@@ -102,7 +123,12 @@ def run(model, tok, cfg, seed_notes, plan, seed):
 
         # last motifs that were different from these ones
         neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 else None
-        gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH)
+        if SPACE or FADE:
+            # plan items are (motif, fade weight) here
+            parts = [(m, GUIDANCE * w * (strength(notes, m) if SPACE else 1)) for m, w in motifs]
+            gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK)
+        else:
+            gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH)
 
         # new notes = whatever decodes from context+gen that wasn't already in the context
         ctx_ids = notes_to_ids(ctx, tok)
@@ -142,7 +168,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
@@ -159,6 +185,11 @@ if __name__ == "__main__":
 
         # which motifs go in the prefix for each of the 12 chunks
         which = {"-": [], "A": [a], "B": [b], "AB": [a, b], "BA": [b, a]}
+        if SPACE or FADE:
+            # same plans but with a weight per motif, fade goes 2/3 1/3 then 1/3 2/3
+            which = {"-": [], "A": [(a, 1)], "B": [(b, 1)], "AB": [(a, 1), (b, 1)], "BA": [(b, 1), (a, 1)],
+                     "AB1": [(a, 2 / 3), (b, 1 / 3)], "AB2": [(a, 1 / 3), (b, 2 / 3)], "BA1": [(b, 2 / 3), (a, 1 / 3)], "BA2": [(b, 1 / 3), (a, 2 / 3)]}
+
         labels = {
             "no motif": ["-"] * 12,
             "A A A": ["A"] * 12,
@@ -169,11 +200,13 @@ if __name__ == "__main__":
         item = {"piece": piece["key"], "a": a, "b": list(b), "versions": []}
 
         for name, labs in labels.items():
+            if FADE and name == "A B A blend":
+                labs = ["A"] * 3 + ["AB1", "AB2"] + ["B"] * 2 + ["BA1", "BA2"] + ["A"] * 3
             plan = [which[l] for l in labs]
             gen_cfg = {**cfg, "context_seconds": CTX} if CTX else cfg
             notes, gen_start, chunks = run(model, tok, gen_cfg, w["context_notes"], plan, seed=len(res))
             for c, lab in zip(chunks, labs):
-                c["label"] = lab
+                c["label"] = lab[:2]  # AB1 and AB2 both show as AB
 
             # how much of A's and B's own pitch classes each chunk plays
             for i, c in enumerate(chunks):

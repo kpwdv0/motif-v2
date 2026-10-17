@@ -508,3 +508,39 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
         out_n = model(nxt, past_key_values=cache_n, use_cache=True, return_dict=True)
 
     return res
+
+
+@torch.no_grad()
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9):
+    """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
+    parts is a list of (motif, g), so a fade is just g going down for one and up for the other"""
+    parts = [(m, g) for m, g in parts if g > 0]
+    if not parts:
+        return generate_chunk(model, tokenizer, melody, [], cfg, max_new_tokens)
+
+    end = melody[-1][0]
+    context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
+    device = next(model.parameters()).device
+    window = {"context": torch.tensor(notes_to_ids(context, tokenizer)), "target": torch.zeros(0, dtype=torch.long)}
+
+    # one run with no motif and one per motif, each with its own cache
+    model.eval()
+    inputs = [window["context"]] + [torch.cat([with_motifs(window, [m], tokenizer)["prefix"], window["context"]]) for m, g in parts]
+    caches = [DynamicCache() for _ in inputs]
+    outs = [model(x.unsqueeze(0).to(device), past_key_values=c, use_cache=True, return_dict=True) for x, c in zip(inputs, caches)]
+    res = []
+
+    for _ in range(max_new_tokens):
+        ln = outs[0].logits[:, -1].float()
+        logits = ln.clone()
+        for (m, g), out in zip(parts, outs[1:]):
+            logits += g * (out.logits[:, -1].float() - ln)
+
+        nxt = torch.multinomial(F.softmax(logits / temperature, dim=-1), 1)
+        res.append(nxt.item())
+        if nxt.item() == tokenizer.eos_token_id:
+            break
+
+        outs = [model(nxt, past_key_values=c, use_cache=True, return_dict=True) for c in caches]
+
+    return res
