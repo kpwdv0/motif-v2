@@ -7,7 +7,7 @@ import pretty_midi
 
 from strictstuff import TOL, b_section, strict
 
-# finds the best A B A clips and saves each one in its own folder: the clip, the motifs on their own, and a piano roll with motif notes colored
+# finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
 # python clipstuff.py <listening-tokens json> [how many] [out folder]
 
 PATH = sys.argv[1]
@@ -87,16 +87,9 @@ def stuck(w):
     return low < 4
 
 
-def motif_file(w, path):
-    # A twice, a pause, then B twice
-    out, t = [], 0.0
-    for m in (w["a"], w["b"]):
-        for _ in range(2):
-            t0 = m[0][0]
-            out += [[s - t0 + t, e - t0 + t, p, 90] for s, e, p in m]
-            t += m[-1][1] - t0 + 0.6
-        t += 1.5
-    save_midi(out, path)
+def motif_file(m, path):
+    t0 = m[0][0]
+    save_midi([[s - t0, e - t0, p, 90] for s, e, p in m], path)
 
 
 def draw(w, v, title, path):
@@ -157,7 +150,8 @@ if __name__ == "__main__":
 
         t0 = v["gen_start"] - LEAD
         save_midi([[s - t0, e - t0, p, vel] for s, e, p, vel in v["notes"] if s >= t0], os.path.join(folder, "clip.mid"))
-        motif_file(w, os.path.join(folder, "motifs.mid"))
+        motif_file(w["a"], os.path.join(folder, "motif_A.mid"))
+        motif_file(w["b"], os.path.join(folder, "motif_B.mid"))
 
         title = f"piece {i}: A then B then A (red line = model takes over)"
         na, nb = draw(w, v, title, os.path.join(folder, "piano_roll.png"))
