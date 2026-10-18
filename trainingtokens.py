@@ -73,6 +73,7 @@ if __name__ == "__main__":
         name = sys.argv[2]
         cfg = {**base_cfg, "fresh": "fresh" in sys.argv, "transpose_prob": 0.5 if "transpose" in sys.argv else 0.0}
         cfg["motif_weight"] = next((float(a[6:]) for a in sys.argv if a.startswith("weight")), 1.0)
+        cfg["handover"] = "handover" in sys.argv
         epochs = next((int(a[6:]) for a in sys.argv if a.startswith("epochs")), 2)
         print(cfg, epochs, flush=True)
 

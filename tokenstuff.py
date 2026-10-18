@@ -36,6 +36,7 @@ CFG = {
     "fresh": False,  # only use motifs that aren't already somewhere in the context
     "motif_weight": 1.0,  # extra loss weight on the target tokens that play a prefix motif
     "full_context": False,  # context is all of the piano, not just the melody
+    "handover": False,  # prefix motifs go in the order they get played, and some cuts have one motif then another
 }
 
 
@@ -116,10 +117,17 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         spots = [p for ps in motifs.values() for p in ps
                  if p + cfg["motif_len"] <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
 
+    # handover = half the time pick a spot where a different motif starts within a few seconds after this one
+    if spots and cfg["handover"] and rng.random() < 0.5:
+        owner = {p: k for k, ps in motifs.items() for p in ps}
+        pairs = [p for p in spots if any(owner.get(q) != owner[p] and 1.0 < times[q] - times[p] < cfg["target_seconds"] - 1.5
+                                         for q in spots)]
+        spots = pairs or spots
+
     cut = None
     if spots and (need_motifs or rng.random() < cfg["motif_cut_prob"]):
         p = rng.choice(spots)
-        cut = times[p] - rng.uniform(0, cfg["target_seconds"] * 0.5)
+        cut = times[p] - rng.uniform(0, 0.5 if cfg["handover"] else cfg["target_seconds"] * 0.5)
     if cut is None:
         cut = rng.uniform(lo, hi)
     cut = min(max(cut, lo), hi)
@@ -140,7 +148,11 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
                 cands.append(melody[p:p + cfg["motif_len"]])
                 break
 
-    rng.shuffle(cands)
+    # handover keeps them in the order they get played, so the prefix says what comes first
+    if cfg["handover"]:
+        cands.sort(key=lambda m: m[0][0])
+    else:
+        rng.shuffle(cands)
     cands = cands[:cfg["max_motifs"]]
     if need_motifs and not cands:
         return None
@@ -520,12 +532,18 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0):
+def is_pair(m):
+    # a list of motifs that go in one prefix together, instead of one motif
+    return isinstance(m[0][0], (list, tuple))
+
+
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
-    parts is a list of (motif, g), so a fade is just g going down for one and up for the other"""
-    parts = [(m, g) for m, g in parts if g > 0]
+    parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
+    g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria)"""
+    parts = [(m, g) for m, g in parts if g != 0]
     if not parts:
-        return generate_chunk(model, tokenizer, melody, [], cfg, max_new_tokens, min_p)
+        return generate_chunk(none_model or model, tokenizer, melody, [], cfg, max_new_tokens, min_p)
 
     end = melody[-1][0]
     context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
@@ -534,9 +552,10 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
 
     # one run with no motif and one per motif, each with its own cache
     model.eval()
-    inputs = [window["context"]] + [torch.cat([with_motifs(window, [m], tokenizer)["prefix"], window["context"]]) for m, g in parts]
+    inputs = [window["context"]] + [torch.cat([with_motifs(window, m if is_pair(m) else [m], tokenizer)["prefix"], window["context"]]) for m, g in parts]
+    models = [none_model or model] + [model] * len(parts)
     caches = [DynamicCache() for _ in inputs]
-    outs = [model(x.unsqueeze(0).to(device), past_key_values=c, use_cache=True, return_dict=True) for x, c in zip(inputs, caches)]
+    outs = [mod(x.unsqueeze(0).to(device), past_key_values=c, use_cache=True, return_dict=True) for mod, x, c in zip(models, inputs, caches)]
     res = []
 
     for _ in range(max_new_tokens):
@@ -550,6 +569,6 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         if nxt.item() == tokenizer.eos_token_id:
             break
 
-        outs = [model(nxt, past_key_values=c, use_cache=True, return_dict=True) for c in caches]
+        outs = [mod(nxt, past_key_values=c, use_cache=True, return_dict=True) for mod, c in zip(models, caches)]
 
     return res
