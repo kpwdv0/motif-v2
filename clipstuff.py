@@ -8,11 +8,13 @@ import pretty_midi
 from strictstuff import b_section, find_runs, strict
 
 # finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
-# python clipstuff.py <listening-tokens json> [how many] [out folder]
+# python clipstuff.py <listening-tokens json> [how many] [out folder] [keys]
+# keys = for runs with fitkey, the motif counts in any key since it got moved on purpose
 
 PATH = sys.argv[1]
 HOW_MANY = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 OUT = sys.argv[3] if len(sys.argv) > 3 else "clips"
+KEYS = "keys" in sys.argv[4:]
 LEAD = 3.0  # seconds of real piano before the model takes over
 BANDS = {"-": "white", "A": "#e6f0ff", "B": "#fff0e6", "AB": "#f2ecf8", "BA": "#f2ecf8"}
 
@@ -35,7 +37,7 @@ def section_scores(w):
     inside = [n for n in v["notes"] if lo <= n[0] < hi]
     before = [n for n in v["notes"] if gen <= n[0] < lo]
     after = [n for n in v["notes"] if n[0] >= hi]
-    return strict(inside, w["b"]), (strict(before, w["a"]) + strict(after, w["a"])) / 2
+    return strict(inside, w["b"], KEYS), (strict(before, w["a"], KEYS) + strict(after, w["a"], KEYS)) / 2
 
 
 def stuck(w):
@@ -65,8 +67,8 @@ def draw(w, v, title, path):
     model = [i for i, n in enumerate(notes) if n[0] >= LEAD]
     sub = [notes[i] for i in model]
     color = {}
-    # same pitch or whole octaves up or down still counts
-    for runs, c in ((find_runs(sub, w["a"], True, True), "#2f6fd6"), (find_runs(sub, w["b"], True, True), "#e0661f")):
+    # same pitch or whole octaves up or down still counts, any key with keys
+    for runs, c in ((find_runs(sub, w["a"], True, not KEYS), "#2f6fd6"), (find_runs(sub, w["b"], True, not KEYS), "#e0661f")):
         for run in runs:
             for i in run:
                 color[model[i]] = c
