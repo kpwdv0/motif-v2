@@ -12,7 +12,7 @@ from ariautils.midi import MidiDict
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import DynamicCache
 
-from doingstuff import loadnotes, skyline_melody, find_motifs, is_periodic
+from doingstuff import loadnotes, skyline_melody, find_motifs, is_periodic, too_samey
 
 # motifs as tokens instead of cross attention. a sequence looks like
 #   [motif 1] [motif 2] ... [context] [target]
@@ -287,18 +287,6 @@ def batch_loss(model, batch):
                            ignore_index=IGNORE, reduction="none")
     loss = (loss * weights[:, 1:].reshape(-1)).sum()
     return loss, (labels[:, 1:] != IGNORE).sum().item()
-
-
-def too_samey(steps):
-    # trills and figures that almost repeat (a trill with a turn at the end, arpeggios over and over),
-    # or that only use a few notes
-    for p in range(1, 5):
-        if sum(steps[i] == steps[i - p] for i in range(p, len(steps))) >= 0.8 * (len(steps) - p):
-            return True
-    pitches = [0]
-    for st in steps:
-        pitches.append(pitches[-1] + st)
-    return len(set(pitches)) <= 4
 
 
 def find_exact_motifs(melody, length, tol=0.25):

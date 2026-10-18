@@ -5,6 +5,7 @@ import sys
 import matplotlib.pyplot as plt
 import pretty_midi
 
+from doingstuff import too_samey
 from strictstuff import b_section, find_runs, strict
 
 # finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
@@ -105,7 +106,9 @@ def draw(w, v, title, path):
 if __name__ == "__main__":
     data = json.load(open(PATH))
 
-    scores = [(section_scores(w), i) for i, w in enumerate(data) if not stuck(w)]
+    # skip trills, the old check missed them on 14 note motifs
+    samey = lambda m: too_samey([b[2] - a[2] for a, b in zip(m, m[1:])])
+    scores = [(section_scores(w), i) for i, w in enumerate(data) if not stuck(w) and not samey(w["a"]) and not samey(w["b"])]
     scores.sort(key=lambda x: x[0][0] + x[0][1], reverse=True)
 
     for rank, ((b, a), i) in enumerate(scores[:HOW_MANY]):

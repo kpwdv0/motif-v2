@@ -275,6 +275,18 @@ def is_periodic(pattern):
     return False
 
 
+def too_samey(steps):
+    # trills and figures that almost repeat (a trill with a turn at the end, arpeggios over and over),
+    # or that only use a few notes
+    for p in range(1, 5):
+        if sum(steps[i] == steps[i - p] for i in range(p, len(steps))) >= 0.8 * (len(steps) - p):
+            return True
+    pitches = [0]
+    for st in steps:
+        pitches.append(pitches[-1] + st)
+    return len(set(pitches)) <= 4
+
+
 r"""
 ran testing stuff
 tingstuff.py
