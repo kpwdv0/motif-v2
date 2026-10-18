@@ -32,6 +32,7 @@ SPACE = "space" in sys.argv[4:]  # push less right after the motif played and mo
 FADE = "fade" in sys.argv[4:]  # blend fades the strength over from one motif to the other instead of giving both
 KEYS = "keys" in sys.argv[4:]  # for models trained with transpose: the motif counts in any key when spacing it out
 FITKEY = "fitkey" in sys.argv[4:]  # a motif that comes on gets moved into the key the music is in right now
+MIN_P = 0.035 if "minp" in sys.argv[4:] else 0.0  # skip notes way less likely than the best one
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -157,7 +158,7 @@ def run(model, tok, cfg, seed_notes, plan, seed):
         if SPACE or FADE:
             # plan items are (motif, fade weight) here
             parts = [(m, GUIDANCE * w * (strength(notes, m) if SPACE else 1)) for m, w in motifs]
-            gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK)
+            gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P)
         else:
             gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH)
 
@@ -199,7 +200,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []

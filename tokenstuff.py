@@ -444,7 +444,15 @@ def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimiz
 
 
 @torch.no_grad()
-def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60):
+def pick(logits, temperature, min_p):
+    # min_p drops tokens way less likely than the best one, guidance can make weird ones too likely
+    probs = F.softmax(logits / temperature, dim=-1)
+    if min_p:
+        probs = torch.where(probs < min_p * probs.max(dim=-1, keepdim=True).values, torch.zeros_like(probs), probs)
+    return torch.multinomial(probs, 1)
+
+
+def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, min_p=0.0):
     # keep the context the same length as in training
     end = melody[-1][0]
     context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
@@ -454,7 +462,8 @@ def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60)
     prompt = torch.cat([ex["prefix"], ex["context"]]).unsqueeze(0).to(next(model.parameters()).device)
 
     model.eval()
-    out = model.generate(prompt, max_new_tokens=max_new_tokens, do_sample=True, temperature=0.9)
+    extra = {"min_p": min_p, "top_k": 0} if min_p else {}
+    out = model.generate(prompt, max_new_tokens=max_new_tokens, do_sample=True, temperature=0.9, **extra)
     return out[0, prompt.shape[1]:].tolist()
 
 
@@ -511,12 +520,12 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9):
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other"""
     parts = [(m, g) for m, g in parts if g > 0]
     if not parts:
-        return generate_chunk(model, tokenizer, melody, [], cfg, max_new_tokens)
+        return generate_chunk(model, tokenizer, melody, [], cfg, max_new_tokens, min_p)
 
     end = melody[-1][0]
     context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
@@ -536,7 +545,7 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         for (m, g), out in zip(parts, outs[1:]):
             logits += g * (out.logits[:, -1].float() - ln)
 
-        nxt = torch.multinomial(F.softmax(logits / temperature, dim=-1), 1)
+        nxt = pick(logits, temperature, min_p)
         res.append(nxt.item())
         if nxt.item() == tokenizer.eos_token_id:
             break
