@@ -33,6 +33,7 @@ FADE = "fade" in sys.argv[4:]  # blend fades the strength over from one motif to
 KEYS = "keys" in sys.argv[4:]  # for models trained with transpose: the motif counts in any key when spacing it out
 FITKEY = "fitkey" in sys.argv[4:]  # a motif that comes on gets moved into the key the music is in right now
 MIN_P = 0.035 if "minp" in sys.argv[4:] else 0.0  # skip notes way less likely than the best one
+SHORT = "short" in sys.argv[4:]  # 6 chunks (about 30 s) of A B A instead of 12, just the cut and the blend
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -200,7 +201,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}{'_short' if SHORT else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
@@ -229,11 +230,14 @@ if __name__ == "__main__":
             "A B A blend": ["A"] * 3 + ["AB"] * 2 + ["B"] * 2 + ["BA"] * 2 + ["A"] * 3,
         }
 
+        if SHORT:
+            labels = {"A B A cut": ["A", "A", "B", "B", "A", "A"], "A B A blend": ["A", "AB", "B", "B", "BA", "A"]}
+
         item = {"piece": piece["key"], "a": a, "b": list(b), "versions": []}
 
         for name, labs in labels.items():
             if FADE and name == "A B A blend":
-                labs = ["A"] * 3 + ["AB1", "AB2"] + ["B"] * 2 + ["BA1", "BA2"] + ["A"] * 3
+                labs = ["A", "AB2", "B", "B", "BA2", "A"] if SHORT else ["A"] * 3 + ["AB1", "AB2"] + ["B"] * 2 + ["BA1", "BA2"] + ["A"] * 3
             plan = [which[l] for l in labs]
             gen_cfg = {**cfg, "context_seconds": CTX} if CTX else cfg
             notes, gen_start, chunks = run(model, tok, gen_cfg, w["context_notes"], plan, seed=len(res))
