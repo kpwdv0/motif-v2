@@ -34,6 +34,7 @@ KEYS = "keys" in sys.argv[4:]  # for models trained with transpose: the motif co
 FITKEY = "fitkey" in sys.argv[4:]  # a motif that comes on gets moved into the key the music is in right now
 MIN_P = 0.035 if "minp" in sys.argv[4:] else 0.0  # skip notes way less likely than the best one
 SHORT = "short" in sys.argv[4:]  # 6 chunks (about 30 s) of A B A instead of 12, just the cut and the blend
+THIRTY = "thirty" in sys.argv[4:]  # like short but goes by seconds, 10 s each of A B A, chunks can be any size
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
 DATA = os.path.expanduser("~/data")
 OUT = "listening-tokens"
@@ -128,20 +129,30 @@ def fit_key(notes, m):
     return [(s, e, p + k) for s, e, p in m], k
 
 
-def run(model, tok, cfg, seed_notes, plan, seed):
+def run(model, tok, cfg, seed_notes, plan, seed, timed=False):
     torch.manual_seed(seed)
     notes = [list(n) + [80] if len(n) == 3 else list(n) for n in seed_notes]
     gen_start = notes[-1][0]
     chunks = []
     moved, last = {}, []
 
-    for i, motifs in enumerate(plan):
+    for i in range(1000 if timed else len(plan)):
+        if timed:
+            # timed plans are (until this many seconds in, motifs, label), stop after the last one
+            t = notes[-1][0] - gen_start
+            part = next((x for x in plan if t < x[0]), None)
+            if part is None:
+                break
+            motifs, lab = part[1], part[2]
+        else:
+            motifs = plan[i]
+
         mel = notes if cfg["full_context"] else skyline_melody(notes)
         end = mel[-1][0]
         ctx = [n for n in mel if n[0] > end - cfg["context_seconds"]]
 
         # last motifs that were different from these ones
-        neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 else None
+        neg = next((p for p in plan[i - 1::-1] if p != motifs), None) if NEG and i > 0 and not timed else None
 
         shifts = []
         if FITKEY:
@@ -179,6 +190,8 @@ def run(model, tok, cfg, seed_notes, plan, seed):
             break
 
         chunks.append({"start": min(n[0] for n in new), "motifs": len(motifs), "new": len(new), "shifts": shifts})
+        if timed:
+            chunks[-1]["label"] = lab
         notes += new
 
     return notes, gen_start, chunks
@@ -201,7 +214,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}{'_short' if SHORT else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}{'_short' if SHORT else ''}{'_thirty' if THIRTY else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []
@@ -235,12 +248,19 @@ if __name__ == "__main__":
 
         item = {"piece": piece["key"], "a": a, "b": list(b), "versions": []}
 
+        if THIRTY:
+            # seconds each part ends at
+            labels = {"A B A cut": [(10, "A"), (20, "B"), (30, "A")],
+                      "A B A blend": [(8, "A"), (12, "AB2" if FADE else "AB"), (18, "B"), (22, "BA2" if FADE else "BA"), (30, "A")]}
+
         for name, labs in labels.items():
-            if FADE and name == "A B A blend":
+            if FADE and name == "A B A blend" and not THIRTY:
                 labs = ["A", "AB2", "B", "B", "BA2", "A"] if SHORT else ["A"] * 3 + ["AB1", "AB2"] + ["B"] * 2 + ["BA1", "BA2"] + ["A"] * 3
-            plan = [which[l] for l in labs]
+            plan = [(t, which[l], l) for t, l in labs] if THIRTY else [which[l] for l in labs]
             gen_cfg = {**cfg, "context_seconds": CTX} if CTX else cfg
-            notes, gen_start, chunks = run(model, tok, gen_cfg, w["context_notes"], plan, seed=len(res))
+            notes, gen_start, chunks = run(model, tok, gen_cfg, w["context_notes"], plan, seed=len(res), timed=THIRTY)
+            if THIRTY:
+                labs = [c["label"] for c in chunks]
             for c, lab in zip(chunks, labs):
                 c["label"] = lab[:2]  # AB1 and AB2 both show as AB
 
