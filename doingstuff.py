@@ -267,10 +267,9 @@ def build_token_concatenated_example(raw_notes, melody, motifs, tokenizer, conte
 
 def is_periodic(pattern):
     # catches trills, e.g. up down up down
+    # the period doesn't have to divide the length, 13 steps never got caught before
     n = len(pattern)
     for period in range(1, n // 2 + 1):
-        if n % period != 0:
-            continue
         if all(pattern[i] == pattern[i - period] for i in range(period, n)):
             return True
     return False

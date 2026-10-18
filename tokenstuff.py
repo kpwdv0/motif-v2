@@ -289,6 +289,18 @@ def batch_loss(model, batch):
     return loss, (labels[:, 1:] != IGNORE).sum().item()
 
 
+def too_samey(steps):
+    # trills and figures that almost repeat (a trill with a turn at the end, arpeggios over and over),
+    # or that only use a few notes
+    for p in range(1, 5):
+        if sum(steps[i] == steps[i - p] for i in range(p, len(steps))) >= 0.8 * (len(steps) - p):
+            return True
+    pitches = [0]
+    for st in steps:
+        pitches.append(pitches[-1] + st)
+    return len(set(pitches)) <= 4
+
+
 def find_exact_motifs(melody, length, tol=0.25):
     """repeats with the exact same steps between notes and gaps within tol (or 60 ms) of each other.
     returns {key: positions} like find_motifs"""
@@ -298,7 +310,7 @@ def find_exact_motifs(melody, length, tol=0.25):
 
     for i in range(len(melody) - length + 1):
         steps = tuple(pitches[i + k + 1] - pitches[i + k] for k in range(length - 1))
-        if is_periodic(steps) or len(set(steps)) < 2:
+        if is_periodic(steps) or len(set(steps)) < 2 or too_samey(steps):
             continue
         groups.setdefault(steps, []).append(i)
 
