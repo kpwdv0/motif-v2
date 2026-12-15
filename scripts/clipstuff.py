@@ -5,8 +5,8 @@ import sys
 import matplotlib.pyplot as plt
 import pretty_midi
 
-from doingstuff import too_samey
-from strictstuff import b_section, find_runs, strict
+from motifsteer.motifs import too_samey
+from motifsteer.strict import b_section, find_runs, strict
 
 # finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
 # python clipstuff.py <listening-tokens json> [how many] [out folder] [keys]

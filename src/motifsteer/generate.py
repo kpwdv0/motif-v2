@@ -9,9 +9,9 @@ import pretty_midi
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from doingstuff import skyline_melody
-from strictstuff import find_runs
-from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, generate_guided, generate_mix, beat_grid, notes_to_ids, foreign_motifs, is_pair
+from motifsteer.motifs import skyline_melody
+from motifsteer.strict import find_runs
+from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, generate_guided, generate_mix, beat_grid, notes_to_ids, foreign_motifs, is_pair
 
 # same as listeningstuff but for the motif token model: motifs go in front of the prompt,
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.

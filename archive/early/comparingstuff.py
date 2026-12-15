@@ -2,8 +2,8 @@ import json
 import os
 import sys
 
-from doingstuff import loadnotes, skyline_melody, find_motifs
-from llmstuff import OUT_DIR, intervals
+from motifsteer.motifs import loadnotes, skyline_melody, find_motifs
+from archive.early.llmstuff import OUT_DIR, intervals
 
 MAESTRO_DIR = os.path.expanduser("~/data/maestro-v3.0.0")
 RULE_LEN = 7  # window_size=6 transitions

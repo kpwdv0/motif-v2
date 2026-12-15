@@ -3,8 +3,8 @@ import time
 import torch
 from transformers import AutoTokenizer, DynamicCache
 
-import dpostuff as d
-from tokenstuff import MODEL, REV, PAD_ID
+import training.rl as d
+from motifsteer.tokens import MODEL, REV, PAD_ID
 
 model = d.load_model("checkpoint_mixedlen.pt").to(torch.bfloat16).eval()
 torch.manual_seed(0)

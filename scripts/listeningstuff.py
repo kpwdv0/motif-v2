@@ -7,10 +7,10 @@ import pretty_midi
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from doingstuff import loadnotes, skyline_melody
+from motifsteer.motifs import loadnotes, skyline_melody
 import torch.nn.functional as F
 
-from motifattention import BlockWithMotifAttention, generate_with_motif_switching, motif_notes_to_vector, notes_to_token_ids
+from training.attention_baseline import BlockWithMotifAttention, generate_with_motif_switching, motif_notes_to_vector, notes_to_token_ids
 
 # same seed, three versions: A A A, A B A with a hard cut, A B A blended
 # if A A A and A B A come out the same the model isn't listening to the motif

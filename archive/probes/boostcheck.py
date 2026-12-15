@@ -5,7 +5,7 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
-from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, with_motifs, boosted
+from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, with_motifs, boosted
 
 # boost 1e-6 should match a plain forward (same mask, just float), bigger boosts should move the odds more and more
 tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)

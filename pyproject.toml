@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motifsteer"
+version = "0.1.0"
+description = "Steering symbolic piano generation with user-chosen motifs"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "torch",
+    "transformers>=4.57,<5",
+    "pretty_midi",
+    "numpy",
+    "matplotlib",
+    "ariautils @ git+https://github.com/EleutherAI/aria-utils.git",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

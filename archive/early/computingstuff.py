@@ -2,7 +2,7 @@ import json
 import os
 import time
 
-from doingstuff import loadnotes, skyline_melody, find_motifs, build_training_examples_polyphonic
+from motifsteer.motifs import loadnotes, skyline_melody, find_motifs, build_training_examples_polyphonic
 
 MAESTRO_DIR = r"C:\Users\me\data\maestro-v3.0.0"
 OUT_DIR = r"C:\Users\me\data\maestro-precomputed"

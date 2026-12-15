@@ -25,3 +25,4 @@ motif-runs/
 CLAUDE*.md
 .DS_Store
 *.on
+*.egg-info/
