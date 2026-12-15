@@ -1,0 +1,43 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 3.0, 'full_context': True} 2
+epoch 1 step 50: loss 2.1801, 2.29s/step
+epoch 1 step 100: loss 2.1126, 2.46s/step
+epoch 1 step 150: loss 2.1411, 2.40s/step
+epoch 1 step 200: loss 2.0877, 2.45s/step
+epoch 1 step 250: loss 2.1057, 2.55s/step
+epoch 1 step 300: loss 2.0806, 2.53s/step
+epoch 1 step 350: loss 2.0538, 2.56s/step
+epoch 1 step 400: loss 2.1310, 2.61s/step
+epoch 1 step 450: loss 2.1170, 2.63s/step
+epoch 1 step 500: loss 2.0422, 2.60s/step
+epoch 1 step 550: loss 2.0391, 2.59s/step
+epoch 1 step 600: loss 1.9997, 2.59s/step
+epoch 1 step 650: loss 2.0671, 2.62s/step
+epoch 1 step 700: loss 2.0500, 2.65s/step
+epoch 1 step 750: loss 2.0447, 2.63s/step
+epoch 1 step 800: loss 1.9792, 2.66s/step
+epoch 1 step 850: loss 2.0689, 2.66s/step
+epoch 1 step 900: loss 2.0513, 2.66s/step
+epoch 1: motifs 1.7720, none 1.8757, wrong 1.8975, shifted 1.8467
+saved checkpoint_exact_long.pt
+epoch 2 step 50: loss 1.9571, 3.05s/step
+epoch 2 step 100: loss 1.9867, 3.02s/step
+epoch 2 step 150: loss 1.9607, 2.91s/step
+epoch 2 step 200: loss 1.9375, 2.86s/step
+epoch 2 step 250: loss 1.9416, 2.81s/step
+epoch 2 step 300: loss 1.8946, 2.81s/step
+epoch 2 step 350: loss 1.8430, 2.81s/step
+epoch 2 step 400: loss 1.8687, 2.83s/step
+epoch 2 step 450: loss 1.8893, 2.74s/step
+epoch 2 step 500: loss 1.8456, 2.70s/step
+epoch 2 step 550: loss 1.8852, 2.68s/step
+epoch 2 step 600: loss 1.8742, 2.69s/step
+epoch 2 step 650: loss 1.8403, 2.72s/step
+epoch 2 step 700: loss 1.8772, 2.72s/step
+epoch 2 step 750: loss 1.8355, 2.74s/step
+epoch 2 step 800: loss 1.9007, 2.75s/step
+epoch 2 step 850: loss 1.7975, 2.74s/step
+epoch 2 step 900: loss 1.9055, 2.73s/step
+epoch 2: motifs 1.7397, none 1.8473, wrong 1.8713, shifted 1.8213
+saved checkpoint_exact_long.pt
+JOBDONE 

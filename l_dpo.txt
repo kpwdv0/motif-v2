@@ -1,0 +1,188 @@
+[2026-11-22 14:17:42,034]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 82, 60), ('onset', 1090), <D>
+piece 1: stalled 3.7 s, tries 48/19, wait a [None, np.float64(1.0891666666666424)], wait b [np.float64(6.561249999999973)]
+piece 2: stalled 11.2 s, tries 64/24, wait a [None, np.float64(6.093281249999997)], wait b [np.float64(1.9919270833333371)]
+piece 3: stalled 26.1 s, tries 45/34, wait a [np.float64(4.240729166666661), np.float64(1.7323437500000125)], wait b [np.float64(0.04218750000001137)]
+piece 4: stalled 19.0 s, tries 91/27, wait a [np.float64(6.848645833333322), None], wait b [np.float64(5.794791666666669)]
+[2026-11-22 14:21:23,612]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:21:44,591]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:24:14,867]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:24:33,455]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:24:39,934]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:24:52,949]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:24:52,949]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-22 14:24:59,616]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:14,854]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:14,854]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:14,854]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:25:23,581]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:25:23,581]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-22 14:25:25,061]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:32,203]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-22 14:25:32,203]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:32,203]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-22 14:25:39,571]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+[2026-11-22 14:25:39,571]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:46,968]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:25:46,968]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:25:54,588]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:26:02,216]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:26:02,216]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:26:09,966]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-22 14:26:09,966]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-22 14:26:11,859]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-22 14:26:11,859]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-22 14:26:11,859]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-22 14:26:11,859]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+[2026-11-22 14:26:19,732]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-22 14:26:27,727]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:26:48,541]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:26:48,541]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-22 14:27:05,352]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-22 14:27:05,352]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('bass', 36, 40), ('onset', 3700), ('brass', 33, 120)
+[2026-11-22 14:27:05,352]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('brass', 33, 120), ('onset', 2830), ('synth_lead', 27, 120)
+[2026-11-22 14:27:05,352]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+[2026-11-22 14:27:18,732]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-22 14:28:42,064]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:29:04,868]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-22 14:29:17,789]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-22 14:30:13,119]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-22 14:30:13,119]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-22 14:31:53,413]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 14:32:09,118]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:32:09,118]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:32:28,204]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:32:30,782]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-22 14:32:41,759]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-22 14:32:47,112]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: drum
+[2026-11-22 14:32:47,112]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+piece 5: stalled 743.6 s, tries 217/123, wait a [np.float64(0.06416666666667936), None], wait b [np.float64(0.4341666666666697)]
+[2026-11-22 14:34:13,416]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+[2026-11-22 14:34:24,863]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+piece 6: stalled 28.2 s, tries 83/32, wait a [None, np.float64(4.629791666666733)], wait b [np.float64(0.30864583333334394)]
+piece 7: stalled 0.0 s, tries 29/9, wait a [None, np.float64(2.8473437500000074)], wait b [None]
+[2026-11-22 14:35:24,279]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-22 14:35:41,265]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-22 14:35:45,395]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-11-22 14:36:07,554]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+[2026-11-22 14:37:00,789]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-22 14:37:00,789]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-22 14:37:10,599]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-22 15:13:36,693]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+Traceback (most recent call last):
+  File "C:\Users\kira\motif-v2\livestuff.py", line 102, in <module>
+    notes, cued, stall, chunks = live(model, tok, cfg, w["context_notes"], [a, b], PRESSES, seed=len(res))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\motif-v2\livestuff.py", line 55, in live
+    notes, gen_start, chunks = run(model, tok, cfg, ctx, plan, seed, timed=True, wait=wait)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\motif-v2\listeningtokens.py", line 297, in run
+    gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, n=k, boost=boost)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\motif-v2\tokenstuff.py", line 879, in generate_mix
+    outs = [boosted(mod, nxt, c, k, boost) for mod, c, k in zip(models, caches, lens)]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\motif-v2\tokenstuff.py", line 879, in <listcomp>
+    outs = [boosted(mod, nxt, c, k, boost) for mod, c, k in zip(models, caches, lens)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\motif-v2\tokenstuff.py", line 749, in boosted
+    return model(x, past_key_values=cache, use_cache=True, return_dict=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\.cache\huggingface\modules\transformers_modules\loubb\aria_hyphen_medium_hyphen_base\5a1ef36c5007ee10fbe57d61d96725a7244bd2b2\modeling_aria.py", line 484, in forward
+    outputs = self.model(
+              ^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\.cache\huggingface\modules\transformers_modules\loubb\aria_hyphen_medium_hyphen_base\5a1ef36c5007ee10fbe57d61d96725a7244bd2b2\modeling_aria.py", line 406, in forward
+    outputs = layer(
+              ^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\anaconda3\envs\motif\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\.cache\huggingface\modules\transformers_modules\loubb\aria_hyphen_medium_hyphen_base\5a1ef36c5007ee10fbe57d61d96725a7244bd2b2\modeling_aria.py", line 120, in forward
+    attn_output, attn_weights, present = self._att_block(
+                                         ^^^^^^^^^^^^^^^^
+  File "C:\Users\kira\.cache\huggingface\modules\transformers_modules\loubb\aria_hyphen_medium_hyphen_base\5a1ef36c5007ee10fbe57d61d96725a7244bd2b2\modeling_aria.py", line 183, in _att_block
+    att = F.scaled_dot_product_attention(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: The expanded size of the tensor (8193) must match the existing size (8192) at non-singleton dimension 3.  Target sizes: [4, 24, 1, 8193].  Tensor sizes: [1, 1, 1, 8192]
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [0,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [1,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [2,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [3,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [4,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [5,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [6,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [7,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [8,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [9,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [10,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [11,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [12,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [13,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [14,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [15,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [16,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [17,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [18,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [19,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [20,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [21,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [22,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [23,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [24,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [25,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [26,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [27,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [28,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [29,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [30,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [31,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [32,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [33,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [34,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [35,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [36,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [37,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [38,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [39,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [40,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [41,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [42,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [43,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [44,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [45,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [46,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [47,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [48,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [49,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [50,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [51,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [52,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [53,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [54,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [55,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [56,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [57,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [58,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [59,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [60,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [61,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [62,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\cuda\IndexKernel.cu:111: block: [0,0,0], thread: [63,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+JOBDONE 

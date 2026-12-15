@@ -1,0 +1,12 @@
+[2026-11-27 10:31:39,053]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 38, 70), ('onset', 2380), ('piano', 61, 10)
+piece 1: stalled 0.0 s, tries 20/8, wait a [np.float64(6.22140625000003), None], wait b [None]
+piece 2: stalled 0.0 s, tries 22/8, wait a [None, np.float64(6.31619791666666)], wait b [None]
+piece 3: stalled 0.0 s, tries 15/9, wait a [np.float64(4.970416666666658), np.float64(4.9921875)], wait b [np.float64(0.9121875000000017)]
+piece 4: stalled 0.0 s, tries 39/12, wait a [np.float64(2.106927083333332), None], wait b [None]
+piece 5: stalled 0.0 s, tries 19/10, wait a [None, np.float64(0.4422916666666765)], wait b [np.float64(1.004166666666677)]
+piece 6: stalled 0.0 s, tries 16/11, wait a [np.float64(1.2269791666667516), np.float64(4.268645833333267)], wait b [np.float64(6.419270833333371)]
+piece 7: stalled 0.0 s, tries 21/8, wait a [np.float64(1.9777083333333252), None], wait b [None]
+[2026-11-27 10:35:06,450]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 85, 60), ('onset', 1440), <D>
+piece 8: stalled 0.0 s, tries 16/10, wait a [None, np.float64(6.041250000000048)], wait b [np.float64(5.001250000000027)]
+saved listening-tokens\live_checkpoint_dpo_hit4_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3.json
+JOBDONE 

@@ -1,0 +1,10 @@
+piece 1: stalled 0.0 s, tries 89/32, wait a [None, None], wait b [np.float64(4.139166666666711), None]
+piece 2: stalled 1.4 s, tries 46/40, wait a [None, np.float64(4.006197916666679)], wait b [np.float64(2.4561979166666816), np.float64(4.746197916666688)]
+piece 3: stalled 0.0 s, tries 68/33, wait a [np.float64(1.3521874999999994), np.float64(6.462187500000013)], wait b [None, None]
+piece 4: stalled 0.0 s, tries 46/25, wait a [None, None], wait b [np.float64(6.0458333333333485), None]
+piece 5: stalled 0.0 s, tries 53/25, wait a [None, np.float64(7.194166666666661)], wait b [None, None]
+piece 6: stalled 0.0 s, tries 57/29, wait a [np.float64(3.358645833333412), None], wait b [None, np.float64(6.408645833333367)]
+piece 7: stalled 0.0 s, tries 61/24, wait a [None, None], wait b [None, None]
+piece 8: stalled 0.0 s, tries 59/42, wait a [np.float64(6.77791666666667), np.float64(5.337916666666729)], wait b [np.float64(2.8679166666666447), None]
+saved listening-tokens\live_checkpoint_grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4.json
+JOBDONE 

@@ -1,0 +1,5 @@
+boost 1e-06: kl from plain 0.0000
+boost 1: kl from plain 0.0014
+boost 2: kl from plain 0.0930
+boost 4: kl from plain 0.8766
+JOBDONE 

@@ -1,0 +1,10 @@
+piece 1: stalled 0.0 s, tries 8/8, wait a [np.float64(1.3282291666666879), None], wait b [None]
+piece 2: stalled 0.0 s, tries 12/12, wait a [None, None], wait b [None]
+piece 3: stalled 0.0 s, tries 21/21, wait a [None, None], wait b [None]
+piece 4: stalled 0.0 s, tries 15/15, wait a [None, None], wait b [None]
+piece 5: stalled 0.0 s, tries 9/9, wait a [None, None], wait b [None]
+piece 6: stalled 0.0 s, tries 13/13, wait a [None, None], wait b [None]
+piece 7: stalled 0.0 s, tries 13/13, wait a [None, None], wait b [None]
+piece 8: stalled 0.0 s, tries 9/9, wait a [None, None], wait b [None]
+saved listening-tokens\live_checkpoint_exact_long_g1_full_long_exact_tunes.json
+JOBDONE 

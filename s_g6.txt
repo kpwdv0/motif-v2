@@ -1,0 +1,17 @@
+piece 1: stalled 7.3 s, tries 83/30, wait a [np.float64(6.59916666666669), None], wait b [None, None]
+[2026-12-14 23:28:49,756]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 60, 40), ('onset', 2890), ('organ', 59, 80)
+[2026-12-14 23:28:49,756]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+piece 2: stalled 0.0 s, tries 61/46, wait a [np.float64(2.806197916666669), np.float64(6.146197916666679)], wait b [np.float64(4.1961979166666765), None]
+piece 3: stalled 0.0 s, tries 66/25, wait a [np.float64(1.3521874999999994), None], wait b [None, None]
+[2026-12-14 23:32:50,396]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 75, 30), ('onset', 2500), ('piano', 59, 10)
+piece 4: stalled 1.0 s, tries 80/34, wait a [None, None], wait b [None, None]
+piece 5: stalled 0.0 s, tries 74/32, wait a [None, None], wait b [None, np.float64(6.18416666666667)]
+[2026-12-14 23:37:50,289]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 74, 80), ('onset', 900), ('pipe', 20, 40)
+[2026-12-14 23:37:50,289]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+piece 6: stalled 0.0 s, tries 66/34, wait a [np.float64(2.4386458333333394), np.float64(6.988645833333294)], wait b [None, np.float64(5.758645833333503)]
+[2026-12-14 23:39:36,772]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 65, 60), ('onset', 1570), ('ensemble', 65, 50)
+[2026-12-14 23:39:36,772]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+piece 7: stalled 0.0 s, tries 50/29, wait a [np.float64(2.5877083333333246), np.float64(3.907708333333332)], wait b [None, None]
+piece 8: stalled 0.0 s, tries 55/31, wait a [np.float64(5.607916666666654), np.float64(3.4579166666666197)], wait b [None, np.float64(7.597916666666663)]
+saved listening-tokens\live_checkpoint_grpo30s_g6_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_dry1.json
+JOBDONE 

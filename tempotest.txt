@@ -1,0 +1,104 @@
+[2026-10-17 11:50:50,568]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 68, 40), ('onset', 2360), <D>
+window 0 aria one go: 715 notes, 50 s
+window 0 aria chunks: 709 notes, 47 s
+window 0 ours one go: 716 notes, 49 s
+window 0 ours chunks: 708 notes, 47 s
+window 0 ours one go, A on: 714 notes, 86 s
+window 1 aria one go: 714 notes, 77 s
+window 1 aria chunks: 705 notes, 120 s
+window 1 ours one go: 716 notes, 52 s
+window 1 ours chunks: 708 notes, 67 s
+window 1 ours one go, A on: 716 notes, 46 s
+window 2 aria one go: 713 notes, 91 s
+window 2 aria chunks: 708 notes, 86 s
+window 2 ours one go: 714 notes, 74 s
+window 2 ours chunks: 707 notes, 78 s
+window 2 ours one go, A on: 710 notes, 140 s
+window 3 aria one go: 717 notes, 44 s
+window 3 aria chunks: 708 notes, 31 s
+window 3 ours one go: 716 notes, 48 s
+window 3 ours chunks: 708 notes, 49 s
+window 3 ours one go, A on: 714 notes, 90 s
+window 4 aria one go: 712 notes, 111 s
+window 4 aria chunks: 708 notes, 51 s
+window 4 ours one go: 712 notes, 118 s
+window 4 ours chunks: 707 notes, 96 s
+[2026-10-17 12:02:51,478]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 68, 40), ('onset', 1900), ('reed', 67, 30)
+[2026-10-17 12:02:51,478]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+window 4 ours one go, A on: 711 notes, 111 s
+window 5 aria one go: 715 notes, 70 s
+window 5 aria chunks: 710 notes, 45 s
+window 5 ours one go: 715 notes, 64 s
+window 5 ours chunks: 707 notes, 92 s
+window 5 ours one go, A on: 715 notes, 70 s
+window 6 aria one go: 714 notes, 82 s
+window 6 aria chunks: 708 notes, 71 s
+window 6 ours one go: 711 notes, 122 s
+window 6 ours chunks: 707 notes, 75 s
+window 6 ours one go, A on: 713 notes, 99 s
+window 7 aria one go: 714 notes, 78 s
+window 7 aria chunks: 708 notes, 64 s
+window 7 ours one go: 711 notes, 124 s
+window 7 ours chunks: 708 notes, 67 s
+window 7 ours one go, A on: 716 notes, 56 s
+window 8 aria one go: 717 notes, 44 s
+window 8 aria chunks: 708 notes, 65 s
+window 8 ours one go: 717 notes, 45 s
+window 8 ours chunks: 708 notes, 57 s
+window 8 ours one go, A on: 716 notes, 54 s
+window 9 aria one go: 717 notes, 34 s
+window 9 aria chunks: 708 notes, 34 s
+window 9 ours one go: 715 notes, 63 s
+window 9 ours chunks: 708 notes, 30 s
+window 9 ours one go, A on: 717 notes, 40 s
+window 10 aria one go: 716 notes, 58 s
+window 10 aria chunks: 708 notes, 63 s
+window 10 ours one go: 716 notes, 59 s
+window 10 ours chunks: 708 notes, 44 s
+window 10 ours one go, A on: 716 notes, 54 s
+window 11 aria one go: 711 notes, 132 s
+window 11 aria chunks: 704 notes, 171 s
+window 11 ours one go: 711 notes, 138 s
+window 11 ours chunks: 706 notes, 99 s
+window 11 ours one go, A on: 708 notes, 178 s
+window 12 aria one go: 712 notes, 104 s
+window 12 aria chunks: 710 notes, 37 s
+window 12 ours one go: 717 notes, 40 s
+window 12 ours chunks: 708 notes, 32 s
+window 12 ours one go, A on: 717 notes, 41 s
+window 13 aria one go: 713 notes, 102 s
+window 13 aria chunks: 707 notes, 119 s
+window 13 ours one go: 715 notes, 61 s
+window 13 ours chunks: 707 notes, 86 s
+window 13 ours one go, A on: 710 notes, 144 s
+window 14 aria one go: 717 notes, 40 s
+window 14 aria chunks: 708 notes, 43 s
+window 14 ours one go: 716 notes, 50 s
+window 14 ours chunks: 708 notes, 46 s
+window 14 ours one go, A on: 716 notes, 47 s
+window 15 aria one go: 715 notes, 64 s
+window 15 aria chunks: 708 notes, 56 s
+window 15 ours one go: 716 notes, 53 s
+window 15 ours chunks: 668 notes, 77 s
+window 15 ours one go, A on: 715 notes, 72 s
+window 16 aria one go: 714 notes, 76 s
+window 16 aria chunks: 708 notes, 65 s
+window 16 ours one go: 714 notes, 85 s
+window 16 ours chunks: 708 notes, 66 s
+window 16 ours one go, A on: 714 notes, 88 s
+window 17 aria one go: 716 notes, 57 s
+window 17 aria chunks: 709 notes, 51 s
+window 17 ours one go: 716 notes, 50 s
+window 17 ours chunks: 709 notes, 44 s
+window 17 ours one go, A on: 716 notes, 48 s
+window 18 aria one go: 716 notes, 54 s
+window 18 aria chunks: 708 notes, 49 s
+window 18 ours one go: 715 notes, 63 s
+window 18 ours chunks: 707 notes, 90 s
+window 18 ours one go, A on: 715 notes, 73 s
+window 19 aria one go: 712 notes, 109 s
+window 19 aria chunks: 709 notes, 74 s
+window 19 ours one go: 715 notes, 73 s
+window 19 ours chunks: 708 notes, 57 s
+window 19 ours one go, A on: 716 notes, 54 s
+JOBDONE 

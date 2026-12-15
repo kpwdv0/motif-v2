@@ -1,0 +1,4 @@
+live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n48: consistency 0.480, diversity 3.368, segments 6.396, fit 0-10 s 0.694, 10-20 s 0.570, 20-30 s 0.447, motif per min 4.013
+real: consistency 0.783, diversity 1.949, segments 8.875, fit 0-10 s 0.820, 10-20 s 0.751, 20-30 s 0.747, motif per min 3.646
+live_checkpoint_mixedattn_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n48: consistency 0.479, diversity 3.462, segments 6.771, fit 0-10 s 0.663, 10-20 s 0.521, 20-30 s 0.425, motif per min 4.517
+JOBDONE 

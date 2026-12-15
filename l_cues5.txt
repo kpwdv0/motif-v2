@@ -1,0 +1,14 @@
+piece 1: 2.05x real time, wait a [1.660000000000025, None], wait b [None]
+piece 2: 1.96x real time, wait a [0.20000000000004547, 0.029999999999972715], wait b [None]
+piece 3: 1.48x real time, wait a [None, None], wait b [None]
+piece 4: 1.22x real time, wait a [None, None], wait b [None]
+piece 5: 2.05x real time, wait a [None, None], wait b [None]
+piece 6: 2.69x real time, wait a [None, 0.45999999999997954], wait b [None]
+piece 7: 3.11x real time, wait a [None, None], wait b [0.3100000000000023]
+piece 8: 3.04x real time, wait a [None, None], wait b [None]
+piece 9: 4.87x real time, wait a [None, None], wait b [None]
+piece 10: 4.56x real time, wait a [None, None], wait b [None]
+piece 11: 1.69x real time, wait a [None, None], wait b [None]
+piece 12: 2.36x real time, wait a [None, None], wait b [None]
+saved listening-tokens\live_checkpoint_cues_t0.9_g5.json
+JOBDONE 

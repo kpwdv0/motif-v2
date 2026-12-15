@@ -1,0 +1,6 @@
+300 normal, 300 fresh eval windows
+checkpoint_mixedlen.pt           normal  motifs 1.992  none 2.129  wrong 2.169  shifted 2.016
+checkpoint_mixedlen.pt           fresh   motifs 2.021  none 2.152  wrong 2.193  shifted 2.043
+checkpoint_mixedattn.pt          normal  motifs 2.005  none 2.130  wrong 2.181  shifted 2.027
+checkpoint_mixedattn.pt          fresh   motifs 2.035  none 2.152  wrong 2.205  shifted 2.055
+JOBDONE 

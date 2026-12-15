@@ -1,0 +1,43 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'full_context': True} 2
+epoch 1 step 50: loss 1.8905, 2.27s/step
+epoch 1 step 100: loss 1.8437, 2.32s/step
+epoch 1 step 150: loss 1.8448, 2.30s/step
+epoch 1 step 200: loss 1.8792, 2.34s/step
+epoch 1 step 250: loss 1.8558, 2.36s/step
+epoch 1 step 300: loss 1.8592, 2.36s/step
+epoch 1 step 350: loss 1.8673, 2.36s/step
+epoch 1 step 400: loss 1.8430, 2.37s/step
+epoch 1 step 450: loss 1.8834, 2.34s/step
+epoch 1 step 500: loss 1.8136, 2.36s/step
+epoch 1 step 550: loss 1.8278, 2.36s/step
+epoch 1 step 600: loss 1.7965, 2.37s/step
+epoch 1 step 650: loss 1.7985, 2.37s/step
+epoch 1 step 700: loss 1.7507, 2.36s/step
+epoch 1 step 750: loss 1.8023, 2.34s/step
+epoch 1 step 800: loss 1.7292, 2.33s/step
+epoch 1 step 850: loss 1.7851, 2.33s/step
+epoch 1 step 900: loss 1.7108, 2.33s/step
+epoch 1: motifs 1.7436, none 1.7984, wrong 1.8087, shifted 1.7849
+saved checkpoint_fresh_full_long.pt
+epoch 2 step 50: loss 1.6826, 2.36s/step
+epoch 2 step 100: loss 1.7119, 2.28s/step
+epoch 2 step 150: loss 1.6835, 2.28s/step
+epoch 2 step 200: loss 1.7239, 2.24s/step
+epoch 2 step 250: loss 1.7060, 2.30s/step
+epoch 2 step 300: loss 1.6879, 2.29s/step
+epoch 2 step 350: loss 1.7097, 2.28s/step
+epoch 2 step 400: loss 1.6549, 2.29s/step
+epoch 2 step 450: loss 1.6716, 2.28s/step
+epoch 2 step 500: loss 1.6460, 2.27s/step
+epoch 2 step 550: loss 1.7010, 2.27s/step
+epoch 2 step 600: loss 1.6258, 2.28s/step
+epoch 2 step 650: loss 1.6590, 2.30s/step
+epoch 2 step 700: loss 1.6471, 2.32s/step
+epoch 2 step 750: loss 1.6376, 2.33s/step
+epoch 2 step 800: loss 1.6429, 2.32s/step
+epoch 2 step 850: loss 1.6045, 2.33s/step
+epoch 2 step 900: loss 1.6201, 2.34s/step
+epoch 2: motifs 1.7202, none 1.7723, wrong 1.7863, shifted 1.7647
+saved checkpoint_fresh_full_long.pt
+JOBDONE 

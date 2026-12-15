@@ -1,0 +1,23 @@
+50 windows, 35 pairs, reward 2.35, 2.7s/window
+100 windows, 75 pairs, reward 2.53, 2.7s/window
+150 windows, 111 pairs, reward 2.37, 2.8s/window
+200 windows, 145 pairs, reward 2.36, 2.8s/window
+250 windows, 183 pairs, reward 2.44, 2.8s/window
+300 windows, 213 pairs, reward 2.43, 2.8s/window
+350 windows, 245 pairs, reward 2.36, 2.8s/window
+400 windows, 281 pairs, reward 2.38, 2.8s/window
+450 windows, 308 pairs, reward 2.24, 2.8s/window
+500 windows, 337 pairs, reward 2.39, 2.8s/window
+[2026-11-22 13:44:35,230]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 59, 90), ('onset', 2580), <D>
+550 windows, 372 pairs, reward 2.35, 2.8s/window
+600 windows, 407 pairs, reward 2.44, 2.8s/window
+650 windows, 438 pairs, reward 2.29, 2.8s/window
+700 windows, 471 pairs, reward 2.22, 2.8s/window
+750 windows, 508 pairs, reward 2.23, 2.8s/window
+800 windows, 544 pairs, reward 2.58, 2.8s/window
+850 windows, 581 pairs, reward 2.48, 2.8s/window
+900 windows, 619 pairs, reward 2.31, 2.8s/window
+950 windows, 655 pairs, reward 2.31, 2.8s/window
+1000 windows, 681 pairs, reward 2.28, 2.8s/window
+saved 681 pairs
+JOBDONE 

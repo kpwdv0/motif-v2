@@ -1,0 +1,10 @@
+piece 1: stalled 0.0 s, tries 23/8, wait a [np.float64(7.291822916666661), None], wait b [None]
+piece 2: stalled 0.0 s, tries 31/14, wait a [np.float64(3.8596874999999997), None], wait b [np.float64(3.1591145833333414)]
+piece 3: stalled 0.0 s, tries 26/10, wait a [None, np.float64(4.832187500000003)], wait b [None]
+piece 4: stalled 0.0 s, tries 35/17, wait a [np.float64(1.8933854166666748), np.float64(1.505833333333328)], wait b [np.float64(7.589843750000014)]
+piece 5: stalled 0.0 s, tries 33/9, wait a [None, None], wait b [None]
+piece 6: stalled 0.0 s, tries 22/11, wait a [np.float64(6.0358854166667015), np.float64(2.6686458333334713)], wait b [np.float64(2.77765624999995)]
+piece 7: stalled 0.0 s, tries 12/7, wait a [None, np.float64(5.002031250000002)], wait b [None]
+piece 8: stalled 0.0 s, tries 21/14, wait a [np.float64(2.5612500000000296), np.float64(3.9712500000000546)], wait b [np.float64(4.837708333333296)]
+saved listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3.json
+JOBDONE 

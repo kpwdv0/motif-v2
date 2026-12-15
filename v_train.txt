@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': False, 'variations': True} 2
+42026 variation spots
+epoch 1 step 50: loss 2.2562, 2.46s/step
+epoch 1 step 100: loss 2.1401, 2.71s/step
+epoch 1 step 150: loss 2.1866, 2.54s/step
+epoch 1 step 200: loss 2.1905, 2.62s/step
+epoch 1 step 250: loss 2.1510, 2.62s/step
+epoch 1 step 300: loss 2.1955, 2.57s/step
+epoch 1 step 350: loss 2.0938, 2.57s/step
+epoch 1 step 400: loss 2.1272, 2.64s/step
+epoch 1 step 450: loss 2.1020, 2.66s/step
+epoch 1 step 500: loss 2.0810, 2.64s/step
+epoch 1 step 550: loss 2.1918, 2.62s/step
+epoch 1 step 600: loss 2.0924, 2.61s/step
+epoch 1 step 650: loss 2.1231, 2.58s/step
+epoch 1 step 700: loss 2.0944, 2.61s/step
+epoch 1 step 750: loss 2.1301, 2.63s/step
+epoch 1 step 800: loss 2.0585, 2.64s/step
+epoch 1 step 850: loss 2.0900, 2.61s/step
+epoch 1 step 900: loss 2.0165, 2.64s/step
+epoch 1: motifs 1.7414, none 1.8494, wrong 1.8683, shifted 1.8146
+saved checkpoint_variations.pt
+epoch 2 step 50: loss 2.0128, 2.88s/step
+epoch 2 step 100: loss 2.0220, 2.75s/step
+epoch 2 step 150: loss 2.0036, 2.64s/step
+epoch 2 step 200: loss 1.9898, 2.61s/step
+epoch 2 step 250: loss 1.9680, 2.51s/step
+epoch 2 step 300: loss 1.9434, 2.47s/step
+epoch 2 step 350: loss 1.9653, 2.58s/step
+epoch 2 step 400: loss 2.0296, 2.58s/step
+epoch 2 step 450: loss 1.9647, 2.50s/step
+epoch 2 step 500: loss 2.0016, 2.52s/step
+epoch 2 step 550: loss 1.9075, 2.52s/step
+epoch 2 step 600: loss 1.9144, 2.54s/step
+epoch 2 step 650: loss 1.9415, 2.60s/step
+epoch 2 step 700: loss 1.9163, 2.62s/step
+epoch 2 step 750: loss 1.9470, 2.62s/step
+epoch 2 step 800: loss 1.9619, 2.59s/step
+epoch 2 step 850: loss 1.9053, 2.58s/step
+epoch 2 step 900: loss 1.9469, 2.59s/step
+epoch 2: motifs 1.7045, none 1.8146, wrong 1.8368, shifted 1.7850
+saved checkpoint_variations.pt
+JOBDONE 

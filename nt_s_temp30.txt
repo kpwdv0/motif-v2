@@ -1,0 +1,5 @@
+live_checkpoint_mixedlen_g0_full_long_exact_secs3_n24: consistency 0.542, diversity 1.884, segments 2.625, fit 0-10 s 0.764, 10-20 s 0.664, 20-30 s 0.556, motif per min 1.293
+real: consistency 0.728, diversity 1.524, segments 2.542, fit 0-10 s 0.798, 10-20 s 0.751, 20-30 s 0.720, motif per min 5.417
+live_checkpoint_mixedlen_g0_full_long_exact_secs3_temp0.8_n24: consistency 0.574, diversity 1.835, segments 2.667, fit 0-10 s 0.703, 10-20 s 0.668, 20-30 s 0.537, motif per min 2.586
+live_checkpoint_mixedlen_g0_full_long_exact_secs3_temp0.7_n24: consistency 0.555, diversity 1.895, segments 2.667, fit 0-10 s 0.708, 10-20 s 0.523, 20-30 s 0.483, motif per min 2.845
+JOBDONE 

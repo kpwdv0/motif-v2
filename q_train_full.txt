@@ -1,0 +1,43 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 2.0, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'full_context': True}
+epoch 1 step 50: loss 1.8789, 1.44s/step
+epoch 1 step 100: loss 1.9037, 1.51s/step
+epoch 1 step 150: loss 1.8422, 1.46s/step
+epoch 1 step 200: loss 1.9228, 1.43s/step
+epoch 1 step 250: loss 1.8594, 1.34s/step
+epoch 1 step 300: loss 1.8752, 1.34s/step
+epoch 1 step 350: loss 1.9040, 1.37s/step
+epoch 1 step 400: loss 1.8803, 1.40s/step
+epoch 1 step 450: loss 1.8961, 1.36s/step
+epoch 1 step 500: loss 1.8742, 1.36s/step
+epoch 1 step 550: loss 1.8975, 1.41s/step
+epoch 1 step 600: loss 1.8459, 1.39s/step
+epoch 1 step 650: loss 1.9260, 1.41s/step
+epoch 1 step 700: loss 1.8425, 1.47s/step
+epoch 1 step 750: loss 1.8936, 1.46s/step
+epoch 1 step 800: loss 1.8460, 1.46s/step
+epoch 1 step 850: loss 1.8591, 1.46s/step
+epoch 1 step 900: loss 1.8583, 1.48s/step
+epoch 1: motifs 1.8104, none 1.9737, wrong 1.9945, shifted 1.9244
+saved checkpoint_fresh_full.pt
+epoch 2 step 50: loss 1.8552, 1.54s/step
+epoch 2 step 100: loss 1.8268, 1.46s/step
+epoch 2 step 150: loss 1.8562, 1.62s/step
+epoch 2 step 200: loss 1.8563, 1.58s/step
+epoch 2 step 250: loss 1.8112, 1.64s/step
+epoch 2 step 300: loss 1.7943, 1.56s/step
+epoch 2 step 350: loss 1.7538, 1.63s/step
+epoch 2 step 400: loss 1.7959, 1.61s/step
+epoch 2 step 450: loss 1.7907, 1.58s/step
+epoch 2 step 500: loss 1.7680, 1.59s/step
+epoch 2 step 550: loss 1.7650, 1.58s/step
+epoch 2 step 600: loss 1.7555, 1.57s/step
+epoch 2 step 650: loss 1.8498, 1.59s/step
+epoch 2 step 700: loss 1.7490, 1.57s/step
+epoch 2 step 750: loss 1.7755, 1.57s/step
+epoch 2 step 800: loss 1.7594, 1.57s/step
+epoch 2 step 850: loss 1.7692, 1.56s/step
+epoch 2 step 900: loss 1.8043, 1.56s/step
+epoch 2: motifs 1.7453, none 1.9216, wrong 1.9420, shifted 1.8731
+saved checkpoint_fresh_full.pt
+JOBDONE 

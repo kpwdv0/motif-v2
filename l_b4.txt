@@ -1,0 +1,11 @@
+piece 1: stalled 0.0 s, tries 18/8, wait a [np.float64(1.3282291666666879), None], wait b [np.float64(2.8782291666666993)]
+piece 2: stalled 0.0 s, tries 38/13, wait a [None, np.float64(5.851041666666788)], wait b [None]
+piece 3: stalled 0.0 s, tries 23/9, wait a [np.float64(2.630624999999995), None], wait b [np.float64(4.7001041666666765)]
+piece 4: stalled 0.0 s, tries 25/14, wait a [np.float64(1.2171354166666788), np.float64(3.4871354166666606)], wait b [np.float64(6.410312500000032)]
+piece 5: stalled 0.0 s, tries 13/8, wait a [np.float64(3.6981249999999477), np.float64(3.8681249999999636)], wait b [np.float64(2.498124999999959)]
+[2026-11-08 13:03:15,763]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 83, 70), ('onset', 2360), <D>
+piece 6: stalled 0.0 s, tries 27/10, wait a [np.float64(7.918749999999989), None], wait b [np.float64(7.761770833333401)]
+piece 7: stalled 0.0 s, tries 32/10, wait a [None, None], wait b [None]
+piece 8: stalled 0.0 s, tries 17/5, wait a [None, None], wait b [None]
+saved listening-tokens\live_checkpoint_exact_long_g4_full_long_exact_fitkey_retry_kick_tunes_steady4_dry1_pitch_batch.json
+JOBDONE 

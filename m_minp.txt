@@ -1,0 +1,1 @@
+piece 1: stalled 1.7 s, tries 80/33, wait a [None, np.float64(4.301145833333351)], wait b [None, np.float64(4.841145833333314)]

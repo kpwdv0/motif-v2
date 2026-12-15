@@ -1,0 +1,19 @@
+piece 1: stalled 0.0 s, tries 10/5, wait a [None, np.float64(4.229166666666686)], wait b [np.float64(3.0091666666666583)]
+[2026-11-20 21:01:23,770]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 80), ('onset', 1970), ('pipe', 50, 100)
+[2026-11-20 21:01:23,770]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+[2026-11-20 21:01:23,801]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 80), ('onset', 1970), ('strings', 78, 60)
+[2026-11-20 21:01:23,801]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-20 21:01:23,829]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 70), ('onset', 1970), ('reed', 109, 120)
+[2026-11-20 21:01:23,829]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+[2026-11-20 21:01:23,858]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 80), ('onset', 1970), <D>
+piece 2: stalled 0.1 s, tries 17/8, wait a [None, np.float64(3.822760416666661)], wait b [np.float64(5.899114583333336)]
+piece 3: stalled 0.0 s, tries 16/7, wait a [None, np.float64(2.397239583333345)], wait b [np.float64(4.51223958333334)]
+piece 4: stalled 0.0 s, tries 16/5, wait a [None, None], wait b [None]
+piece 5: stalled 0.0 s, tries 13/6, wait a [np.float64(0.40416666666666856), np.float64(5.314166666666679)], wait b [np.float64(3.974166666666676)]
+piece 6: stalled 0.0 s, tries 11/5, wait a [np.float64(3.330156249999959), None], wait b [None]
+piece 7: stalled 0.0 s, tries 11/5, wait a [None, None], wait b [np.float64(3.9420312499999994)]
+[2026-11-20 21:05:08,298]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 80, 80), ('onset', 1720), ('strings', 21, 40)
+[2026-11-20 21:05:08,299]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+piece 8: stalled 0.0 s, tries 8/5, wait a [None, None], wait b [None]
+saved listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_boost2.json
+JOBDONE 

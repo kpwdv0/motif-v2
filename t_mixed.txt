@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.5, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': False, 'variations': False, 'cues': False} 2
+0 variation spots
+epoch 1 step 50: loss 2.2994, 1.85s/step
+epoch 1 step 100: loss 2.2158, 2.08s/step
+epoch 1 step 150: loss 2.2366, 2.10s/step
+epoch 1 step 200: loss 2.2110, 2.06s/step
+epoch 1 step 250: loss 2.1763, 1.98s/step
+epoch 1 step 300: loss 2.1972, 1.93s/step
+epoch 1 step 350: loss 2.2314, 1.92s/step
+epoch 1 step 400: loss 2.1128, 1.98s/step
+epoch 1 step 450: loss 2.1581, 1.97s/step
+epoch 1 step 500: loss 2.1774, 1.97s/step
+epoch 1 step 550: loss 2.1901, 2.00s/step
+epoch 1 step 600: loss 2.1439, 1.99s/step
+epoch 1 step 650: loss 2.1591, 2.01s/step
+epoch 1 step 700: loss 2.1798, 2.02s/step
+epoch 1 step 750: loss 2.1319, 2.00s/step
+epoch 1 step 800: loss 2.0897, 2.02s/step
+epoch 1 step 850: loss 2.0789, 2.03s/step
+epoch 1 step 900: loss 2.0873, 2.06s/step
+epoch 1: motifs 2.0713, none 2.1933, wrong 2.2311, shifted 2.0955
+saved checkpoint_mixedlen.pt
+epoch 2 step 50: loss 2.0136, 2.20s/step
+epoch 2 step 100: loss 2.0167, 2.07s/step
+epoch 2 step 150: loss 2.0180, 2.02s/step
+epoch 2 step 200: loss 2.0349, 1.95s/step
+epoch 2 step 250: loss 1.9864, 1.91s/step
+epoch 2 step 300: loss 2.0021, 1.93s/step
+epoch 2 step 350: loss 1.9634, 1.98s/step
+epoch 2 step 400: loss 1.9985, 1.96s/step
+epoch 2 step 450: loss 2.0096, 1.92s/step
+epoch 2 step 500: loss 1.9622, 1.94s/step
+epoch 2 step 550: loss 2.0229, 1.95s/step
+epoch 2 step 600: loss 1.9568, 1.96s/step
+epoch 2 step 650: loss 1.9239, 2.02s/step
+epoch 2 step 700: loss 1.9259, 2.01s/step
+epoch 2 step 750: loss 1.9443, 2.01s/step
+epoch 2 step 800: loss 1.9619, 2.01s/step
+epoch 2 step 850: loss 1.9339, 2.00s/step
+epoch 2 step 900: loss 1.9418, 2.00s/step
+epoch 2: motifs 2.0210, none 2.1517, wrong 2.1931, shifted 2.0435
+saved checkpoint_mixedlen.pt
+JOBDONE 

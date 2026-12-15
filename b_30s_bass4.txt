@@ -1,0 +1,12 @@
+piece 1: stalled 1.5 s, tries 63/30, wait a [np.float64(0.6891666666666652), None], wait b [None, np.float64(5.909166666666692)]
+[2026-12-15 11:56:39,910]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 30), ('onset', 280), ('pipe', 58, 110)
+[2026-12-15 11:56:39,910]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+piece 2: stalled 0.0 s, tries 68/53, wait a [None, np.float64(2.146197916666665)], wait b [np.float64(6.6561979166666845), np.float64(3.1561979166666845)]
+piece 3: stalled 0.0 s, tries 64/28, wait a [np.float64(2.3421875000000014), np.float64(7.432187499999998)], wait b [None, None]
+piece 4: stalled 0.0 s, tries 44/31, wait a [None, None], wait b [np.float64(6.0458333333333485), np.float64(6.725833333333355)]
+piece 5: stalled 0.0 s, tries 70/30, wait a [None, None], wait b [None, None]
+piece 6: stalled 0.0 s, tries 86/36, wait a [None, None], wait b [np.float64(4.048645833333467), None]
+piece 7: stalled 0.0 s, tries 36/29, wait a [np.float64(6.697708333333324), np.float64(2.807135416666668)], wait b [np.float64(4.417708333333337), None]
+piece 8: stalled 0.0 s, tries 59/42, wait a [np.float64(6.77791666666667), np.float64(5.337916666666729)], wait b [np.float64(2.8679166666666447), None]
+saved listening-tokens\live_checkpoint_grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_bass4.json
+JOBDONE 

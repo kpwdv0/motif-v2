@@ -1,0 +1,10 @@
+piece 1: stalled 0.0 s, tries 49/13, wait a [None, None], wait b [None]
+piece 2: stalled 6.5 s, tries 60/21, wait a [np.float64(0.5254687500000728), None], wait b [None]
+piece 3: stalled 0.1 s, tries 42/12, wait a [None, None], wait b [None]
+piece 4: stalled 0.0 s, tries 35/14, wait a [np.float64(0.5238541666666947), None], wait b [None]
+piece 5: stalled 0.0 s, tries 41/11, wait a [None, None], wait b [None]
+piece 6: stalled 0.0 s, tries 29/8, wait a [None, None], wait b [None]
+piece 7: stalled 0.0 s, tries 46/13, wait a [None, None], wait b [None]
+piece 8: stalled 0.0 s, tries 33/9, wait a [None, None], wait b [None]
+saved listening-tokens\live_base_g4_full_long_exact_fitkey_retry_kick_tunes_steady4_dry1_pitch_batch.json
+JOBDONE 

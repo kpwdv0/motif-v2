@@ -1,0 +1,3 @@
+50 windows, 29 pairs, reward 2.12, 2.8s/window
+saved 29 pairs
+JOBDONE 

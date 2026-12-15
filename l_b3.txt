@@ -1,0 +1,19 @@
+[2026-11-08 12:56:23,254]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 70), ('onset', 3930), ('bass', 7, 60)
+[2026-11-08 12:56:23,254]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-08 12:56:23,304]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 60), ('onset', 3920), ('brass', 3, 60)
+[2026-11-08 12:56:23,304]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+piece 1: stalled 0.0 s, tries 28/10, wait a [np.float64(1.3282291666666879), np.float64(4.748229166666704)], wait b [None]
+piece 2: stalled 0.0 s, tries 38/11, wait a [None, None], wait b [None]
+piece 3: stalled 0.0 s, tries 17/9, wait a [np.float64(2.630624999999995), np.float64(3.070625000000007)], wait b [np.float64(5.620104166666664)]
+piece 4: stalled 6.6 s, tries 49/21, wait a [np.float64(3.228333333333353), None], wait b [np.float64(0.010729166666692436)]
+piece 5: stalled 0.0 s, tries 13/8, wait a [np.float64(3.6181249999999636), None], wait b [np.float64(1.3877083333332507)]
+[2026-11-08 12:58:48,031]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 47, 50), ('onset', 110), ('brass', 101, 120)
+[2026-11-08 12:58:48,031]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: brass 
+[2026-11-08 12:58:58,614]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 94, 110), ('onset', 2290), ('ensemble', 86, 30)
+[2026-11-08 12:58:58,614]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+[2026-11-08 12:58:58,641]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 78, 80), ('onset', 1640), <D>
+piece 6: stalled 0.0 s, tries 16/7, wait a [None, np.float64(5.5787500000000705)], wait b [None]
+piece 7: stalled 0.0 s, tries 24/10, wait a [None, np.float64(1.3898958333332985)], wait b [np.float64(6.6689062500000205)]
+piece 8: stalled 0.0 s, tries 21/7, wait a [None, None], wait b [np.float64(5.688489583333364)]
+saved listening-tokens\live_checkpoint_exact_long_g3_full_long_exact_fitkey_retry_kick_tunes_steady4_dry1_pitch_batch.json
+JOBDONE 

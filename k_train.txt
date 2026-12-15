@@ -1,0 +1,42 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.5, 'fresh': True, 'motif_weight': 3.0, 'full_context': True} 2
+epoch 1 step 50: loss 2.1987, 2.36s/step
+epoch 1 step 100: loss 2.1431, 2.88s/step
+epoch 1 step 150: loss 2.1418, 2.79s/step
+epoch 1 step 200: loss 2.1329, 2.84s/step
+epoch 1 step 250: loss 2.2213, 2.75s/step
+epoch 1 step 300: loss 2.1447, 2.74s/step
+epoch 1 step 350: loss 2.1349, 2.75s/step
+epoch 1 step 400: loss 2.1267, 2.77s/step
+epoch 1 step 450: loss 2.1152, 2.81s/step
+epoch 1 step 500: loss 2.0784, 2.81s/step
+epoch 1 step 550: loss 2.1079, 2.81s/step
+epoch 1 step 600: loss 2.1029, 2.79s/step
+epoch 1 step 650: loss 2.0856, 2.76s/step
+epoch 1 step 700: loss 2.0357, 2.75s/step
+epoch 1 step 750: loss 2.0903, 2.75s/step
+epoch 1 step 800: loss 2.0161, 2.77s/step
+epoch 1 step 850: loss 2.0478, 2.76s/step
+epoch 1 step 900: loss 2.0136, 2.77s/step
+epoch 1: motifs 1.7834, none 1.8785, wrong 1.9007, shifted 1.8104
+saved checkpoint_exact_keys.pt
+epoch 2 step 50: loss 2.0280, 2.49s/step
+epoch 2 step 100: loss 1.9745, 2.66s/step
+epoch 2 step 150: loss 1.9696, 2.66s/step
+epoch 2 step 200: loss 1.9555, 2.55s/step
+epoch 2 step 250: loss 1.9212, 2.60s/step
+epoch 2 step 300: loss 1.9306, 2.54s/step
+epoch 2 step 350: loss 1.9104, 2.59s/step
+epoch 2 step 400: loss 1.9231, 2.60s/step
+epoch 2 step 450: loss 1.9587, 2.57s/step
+epoch 2 step 500: loss 1.9276, 2.60s/step
+epoch 2 step 550: loss 1.9256, 2.62s/step
+epoch 2 step 600: loss 1.8960, 2.63s/step
+epoch 2 step 650: loss 1.8648, 2.67s/step
+epoch 2 step 700: loss 1.8620, 2.68s/step
+epoch 2 step 750: loss 1.8948, 2.66s/step
+epoch 2 step 800: loss 1.9220, 2.66s/step
+epoch 2 step 850: loss 1.8625, 2.68s/step
+epoch 2 step 900: loss 1.9057, 2.67s/step
+epoch 2: motifs 1.7486, none 1.8464, wrong 1.8723, shifted 1.7728
+saved checkpoint_exact_keys.pt

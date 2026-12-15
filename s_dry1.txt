@@ -1,0 +1,26 @@
+window 0 no motif: B in middle chunks 0.83, A 0.50
+window 0 A A A: B in middle chunks 0.46, A 0.95
+window 0 A B A cut: B in middle chunks 0.50, A 0.90
+[2026-11-07 16:52:17,930]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 56, 80), ('onset', 1770), <D>
+window 0 A B A blend: B in middle chunks 0.92, A 0.45
+window 1 no motif: B in middle chunks 0.38, A 0.80
+window 1 A A A: B in middle chunks 0.12, A 0.95
+window 1 A B A cut: B in middle chunks 0.88, A 0.65
+window 1 A B A blend: B in middle chunks 0.50, A 0.90
+window 2 no motif: B in middle chunks 0.67, A 0.95
+window 2 A A A: B in middle chunks 0.67, A 0.90
+window 2 A B A cut: B in middle chunks 0.83, A 0.85
+window 2 A B A blend: B in middle chunks 1.00, A 0.70
+window 3 no motif: B in middle chunks 0.75, A 0.75
+window 3 A A A: B in middle chunks 0.62, A 0.69
+window 3 A B A cut: B in middle chunks 0.75, A 1.00
+window 3 A B A blend: B in middle chunks 0.56, A 0.62
+window 4 no motif: B in middle chunks 0.75, A 0.62
+window 4 A A A: B in middle chunks 0.56, A 0.94
+window 4 A B A cut: B in middle chunks 0.25, A 0.94
+window 4 A B A blend: B in middle chunks 0.44, A 0.94
+window 5 no motif: B in middle chunks 0.50, A 1.00
+window 5 A A A: B in middle chunks 0.67, A 0.75
+window 5 A B A cut: B in middle chunks 1.00, A 1.00
+window 5 A B A blend: B in middle chunks 1.00, A 0.62
+JOBDONE 
