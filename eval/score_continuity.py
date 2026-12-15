@@ -5,7 +5,9 @@ import tempfile
 
 import pretty_midi
 
-sys.path.insert(0, os.path.expanduser("~/YinYang2"))
+from motifsteer import paths
+
+sys.path.insert(0, paths.YINYANG)
 from yinyang.metrics.inference import score_midi
 from yinyang.metrics.scoring import ContinuityMetric
 
@@ -17,7 +19,7 @@ from motifsteer.tokens import load_pieces
 # fit = similarity of the last 10 s of context to each 10 s of what came after
 # python scorestuff.py <live jsons...>
 LENGTH = 30.0
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 
 
 def to_midi(notes, path):

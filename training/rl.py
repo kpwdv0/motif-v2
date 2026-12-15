@@ -18,6 +18,7 @@ from motifsteer.tokens import MODEL, REV, CFG, IGNORE, PAD_ID, load_pieces, rele
 from yinyang.metrics.inference import score_midi, crop_midi, tokenize_midi, scores_from_embeddings
 from yinyang.metrics.tokenization.midi import MidiDict
 from yinyang.metrics.scoring import ContinuityMetric
+from motifsteer import paths
 
 TRIES = 4
 NEW = 180
@@ -34,13 +35,13 @@ SEG = 10.0
 # ctx30 = tries and training with 30 s of context, for checkpoint_mixed30
 CTX = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
 PER = 2 if CTX else 6
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 
 
 def load_model(ckpt):
     model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
-    model.load_state_dict(torch.load(ckpt))
+    model.load_state_dict(torch.load(paths.ckpt(ckpt)))
     return model.to("cuda")
 
 

@@ -12,6 +12,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from motifsteer.motifs import skyline_melody
 from motifsteer.strict import find_runs
 from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, generate_guided, generate_mix, beat_grid, notes_to_ids, foreign_motifs, is_pair
+from motifsteer import paths
 
 # same as listeningstuff but for the motif token model: motifs go in front of the prompt,
 # generate a couple seconds at a time, so switching = changing the prefix for the next chunk.
@@ -20,7 +21,7 @@ from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sam
 # python listeningtokens.py <checkpoint> <windows> <guidance> [neg] [full]
 # neg = guidance pushes away from the motif before the switch instead of away from no motif
 # full = the model sees all of the piano, not just the melody (for checkpoints trained with full)
-CKPT = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/motif/checkpoint_ctx10s.pt")
+CKPT = sys.argv[1] if len(sys.argv) > 1 else "checkpoint_ctx10s.pt"
 N_WINDOWS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 GUIDANCE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 NEG = "neg" in sys.argv[4:]
@@ -74,7 +75,7 @@ TRIES = 4  # for retry, keeps the try with the fewest repeats
 REST = 6.0  # for retry, seconds from one start of a motif to the next before it's too soon
 BOOST_SECS = 6.0
 SPACE_LO, SPACE_HI = 5.0, 15.0  # seconds since the motif last played: no push before LO, full push after HI
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 OUT = "listening-tokens"
 CHUNK = 60  # tokens, about 2s which is what it was trained to fill
 for a in sys.argv[4:]:
@@ -350,7 +351,7 @@ if __name__ == "__main__":
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     if CKPT != "base":
-        model.load_state_dict(torch.load(CKPT))
+        model.load_state_dict(torch.load(paths.ckpt(CKPT)))
     model = model.to("cuda").eval()
     if ARIA or FAR_BASE:
         BASE = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True).to("cuda").eval()
