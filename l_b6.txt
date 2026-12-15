@@ -1,0 +1,19 @@
+piece 1: stalled 0.0 s, tries 8/8, wait a [np.float64(1.3282291666666879), np.float64(2.728229166666665)], wait b [np.float64(6.0344270833332985)]
+piece 2: stalled 0.0 s, tries 38/12, wait a [None, None], wait b [None]
+piece 3: stalled 0.0 s, tries 23/10, wait a [np.float64(2.630624999999995), None], wait b [None]
+[2026-11-08 13:06:22,674]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 64, 80), ('onset', 760), ('strings', 23, 70)
+[2026-11-08 13:06:22,674]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-08 13:06:45,313]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 77, 50), ('onset', 2540), ('synth_lead', 36, 120)
+[2026-11-08 13:06:45,313]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+piece 4: stalled 0.8 s, tries 36/13, wait a [np.float64(3.6077083333333917), np.float64(6.1471354166667425)], wait b [None]
+piece 5: stalled 0.0 s, tries 15/6, wait a [np.float64(3.4481249999999477), None], wait b [None]
+[2026-11-08 13:07:26,457]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 35, 50), ('onset', 2420), ('piano', 58, 60)
+[2026-11-08 13:07:27,941]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 59, 60), ('onset', 2280), ('organ', 69, 0)
+[2026-11-08 13:07:27,941]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+piece 6: stalled 1.1 s, tries 31/11, wait a [np.float64(7.351770833333376), None], wait b [None]
+[2026-11-08 13:08:06,087]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 60), ('onset', 3860), ('reed', 80, 40)
+[2026-11-08 13:08:06,087]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+piece 7: stalled 0.0 s, tries 17/8, wait a [None, None], wait b [np.float64(6.162760416666629)]
+piece 8: stalled 0.0 s, tries 19/7, wait a [None, None], wait b [np.float64(6.688489583333308)]
+saved listening-tokens\live_checkpoint_exact_long_g6_full_long_exact_fitkey_retry_kick_tunes_steady4_dry1_pitch_batch.json
+JOBDONE 

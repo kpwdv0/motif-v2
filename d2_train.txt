@@ -1,0 +1,19 @@
+630 train pairs, 70 held out, held out chosen ahead 0.44 before
+step 50: loss 0.7238, chosen ahead 0.48, 0.39s/step
+step 100: loss 0.8833, chosen ahead 0.50, 0.42s/step
+step 150: loss 0.8751, chosen ahead 0.50, 0.42s/step
+step 200: loss 0.7356, chosen ahead 0.54, 0.41s/step
+held out chosen ahead 0.53
+step 250: loss 0.8556, chosen ahead 0.62, 0.44s/step
+step 300: loss 1.0422, chosen ahead 0.48, 0.44s/step
+step 350: loss 0.7480, chosen ahead 0.60, 0.43s/step
+step 400: loss 1.0299, chosen ahead 0.60, 0.43s/step
+held out chosen ahead 0.61
+step 450: loss 0.7968, chosen ahead 0.62, 0.44s/step
+step 500: loss 0.9104, chosen ahead 0.70, 0.44s/step
+step 550: loss 0.9293, chosen ahead 0.66, 0.43s/step
+step 600: loss 0.9737, chosen ahead 0.64, 0.43s/step
+held out chosen ahead 0.56
+held out chosen ahead 0.60 after
+saved checkpoint_dpo.pt
+JOBDONE 

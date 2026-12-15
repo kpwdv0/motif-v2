@@ -1,0 +1,3 @@
+used 3 of 3 windows
+saved checkpoint_g3smoke.pt
+JOBDONE 

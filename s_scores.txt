@@ -1,0 +1,2 @@
+_grpo30s_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n24_ctx30
+   motif plays/min 7.3, motif notes there 62%, B in 8 s 4/8, notes/s 5.46, freeze 1 s

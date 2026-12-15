@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': True, 'variations': False} 2
+0 variation spots
+epoch 1 step 50: loss 2.2387, 2.44s/step
+epoch 1 step 100: loss 2.1191, 2.63s/step
+epoch 1 step 150: loss 2.1156, 2.64s/step
+epoch 1 step 200: loss 2.1084, 2.76s/step
+epoch 1 step 250: loss 2.0351, 2.72s/step
+epoch 1 step 300: loss 2.1198, 2.69s/step
+epoch 1 step 350: loss 2.0580, 2.73s/step
+epoch 1 step 400: loss 2.0988, 2.75s/step
+epoch 1 step 450: loss 2.0578, 2.72s/step
+epoch 1 step 500: loss 2.0432, 2.74s/step
+epoch 1 step 550: loss 2.0821, 2.74s/step
+epoch 1 step 600: loss 2.0348, 2.73s/step
+epoch 1 step 650: loss 2.0700, 2.73s/step
+epoch 1 step 700: loss 1.9511, 2.75s/step
+epoch 1 step 750: loss 2.0097, 2.77s/step
+epoch 1 step 800: loss 1.9386, 2.74s/step
+epoch 1 step 850: loss 2.0187, 2.71s/step
+epoch 1 step 900: loss 2.0050, 2.71s/step
+epoch 1: motifs 1.7351, none 1.8457, wrong 1.8752, shifted 1.8177
+saved checkpoint_handover.pt
+epoch 2 step 50: loss 1.8615, 3.02s/step
+epoch 2 step 100: loss 1.8978, 2.94s/step
+epoch 2 step 150: loss 1.9201, 2.79s/step
+epoch 2 step 200: loss 1.8635, 2.81s/step
+epoch 2 step 250: loss 1.8687, 2.79s/step
+epoch 2 step 300: loss 1.8617, 2.69s/step
+epoch 2 step 350: loss 1.8305, 2.72s/step
+epoch 2 step 400: loss 1.8495, 2.71s/step
+epoch 2 step 450: loss 1.8545, 2.68s/step
+epoch 2 step 500: loss 1.8670, 2.65s/step
+epoch 2 step 550: loss 1.8179, 2.67s/step
+epoch 2 step 600: loss 1.8132, 2.68s/step
+epoch 2 step 650: loss 1.7827, 2.72s/step
+epoch 2 step 700: loss 1.8318, 2.69s/step
+epoch 2 step 750: loss 1.8049, 2.67s/step
+epoch 2 step 800: loss 1.7968, 2.64s/step
+epoch 2 step 850: loss 1.7730, 2.66s/step
+epoch 2 step 900: loss 1.7848, 2.65s/step
+epoch 2: motifs 1.7187, none 1.8209, wrong 1.8605, shifted 1.8078
+saved checkpoint_handover.pt
+JOBDONE 

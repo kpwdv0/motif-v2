@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "C:\Users\kira\motif-v2\switchrolls.py", line 31, in <module>
+    for i, w in enumerate(json.load(open(PATH))[:N]):
+                                    ^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'listening-tokens\\checkpoint_fresh_full_long_g3_full_long.json'
+JOBDONE 

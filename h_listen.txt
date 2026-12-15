@@ -1,0 +1,100 @@
+window 0 no motif: B in middle chunks 0.25, A 0.85
+window 0 A A A: B in middle chunks 0.20, A 0.90
+window 0 A B A cut: B in middle chunks 0.10, A 1.00
+window 0 A B A blend: B in middle chunks 0.50, A 0.95
+window 1 no motif: B in middle chunks 0.92, A 0.94
+window 1 A A A: B in middle chunks 0.58, A 0.81
+window 1 A B A cut: B in middle chunks 0.33, A 0.88
+window 1 A B A blend: B in middle chunks 0.92, A 0.88
+window 2 no motif: B in middle chunks 0.70, A 0.67
+window 2 A A A: B in middle chunks 0.40, A 1.00
+[2026-10-24 19:41:24,300]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 65, 70), ('onset', 2510), <D>
+window 2 A B A cut: B in middle chunks 0.80, A 0.83
+window 2 A B A blend: B in middle chunks 0.60, A 0.92
+window 3 no motif: B in middle chunks 0.94, A 0.00
+window 3 A A A: B in middle chunks 0.44, A 1.00
+window 3 A B A cut: B in middle chunks 0.56, A 1.00
+window 3 A B A blend: B in middle chunks 0.75, A 1.00
+window 4 no motif: B in middle chunks 0.88, A 0.69
+[2026-10-24 19:45:05,220]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+window 4 A A A: B in middle chunks 0.50, A 1.00
+[2026-10-24 19:45:46,178]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+window 4 A B A cut: B in middle chunks 0.50, A 0.75
+[2026-10-24 19:46:27,669]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+window 4 A B A blend: B in middle chunks 0.44, A 0.81
+window 5 no motif: B in middle chunks 0.81, A 0.67
+window 5 A A A: B in middle chunks 0.62, A 0.75
+window 5 A B A cut: B in middle chunks 0.75, A 0.58
+window 5 A B A blend: B in middle chunks 0.56, A 0.83
+window 6 no motif: B in middle chunks 0.00, A 0.35
+window 6 A A A: B in middle chunks 0.75, A 0.80
+window 6 A B A cut: B in middle chunks 0.50, A 0.35
+window 6 A B A blend: B in middle chunks 1.00, A 0.70
+window 7 no motif: B in middle chunks 0.50, A 0.62
+window 7 A A A: B in middle chunks 1.00, A 0.81
+window 7 A B A cut: B in middle chunks 0.75, A 0.75
+[2026-10-24 19:53:31,410]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 65, 50), ('onset', 2280), ('organ', 105, 120)
+[2026-10-24 19:53:31,410]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+[2026-10-24 19:53:31,410]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 81, 50), ('onset', 350), ('bass', 39, 10)
+[2026-10-24 19:53:31,410]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+window 7 A B A blend: B in middle chunks 0.00, A 0.62
+window 8 no motif: B in middle chunks 0.35, A 0.90
+window 8 A A A: B in middle chunks 0.00, A 1.00
+window 8 A B A cut: B in middle chunks 0.45, A 0.95
+window 8 A B A blend: B in middle chunks 0.30, A 1.00
+window 9 no motif: B in middle chunks 0.62, A 0.71
+window 9 A A A: B in middle chunks 0.50, A 0.83
+window 9 A B A cut: B in middle chunks 1.00, A 0.58
+[2026-10-24 19:57:57,983]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+window 9 A B A blend: B in middle chunks 0.06, A 1.00
+window 10 no motif: B in middle chunks 0.58, A 0.81
+window 10 A A A: B in middle chunks 0.75, A 0.94
+window 10 A B A cut: B in middle chunks 0.83, A 0.81
+window 10 A B A blend: B in middle chunks 1.00, A 0.75
+window 11 no motif: B in middle chunks 0.75, A 0.96
+window 11 A A A: B in middle chunks 1.00, A 0.88
+window 11 A B A cut: B in middle chunks 0.25, A 0.75
+window 11 A B A blend: B in middle chunks 0.50, A 0.83
+window 12 no motif: B in middle chunks 0.75, A 0.55
+window 12 A A A: B in middle chunks 1.00, A 1.00
+window 12 A B A cut: B in middle chunks 0.44, A 0.75
+window 12 A B A blend: B in middle chunks 0.75, A 0.85
+window 13 no motif: B in middle chunks 0.65, A 0.92
+window 13 A A A: B in middle chunks 0.75, A 0.58
+[2026-10-24 20:06:54,946]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+window 13 A B A cut: B in middle chunks 0.60, A 0.67
+window 13 A B A blend: B in middle chunks 0.75, A 0.75
+window 14 no motif: B in middle chunks 0.00, A 0.56
+window 14 A A A: B in middle chunks 0.50, A 0.94
+[2026-10-24 20:09:05,889]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+window 14 A B A cut: B in middle chunks 0.25, A 0.88
+[2026-10-24 20:09:38,933]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 40), ('onset', 2090), ('strings', 63, 60)
+[2026-10-24 20:09:38,933]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+window 14 A B A blend: B in middle chunks 1.00, A 0.88
+window 15 no motif: B in middle chunks 0.88, A 0.58
+window 15 A A A: B in middle chunks 0.81, A 1.00
+window 15 A B A cut: B in middle chunks 0.88, A 0.58
+window 15 A B A blend: B in middle chunks 0.38, A 0.92
+window 16 no motif: B in middle chunks 0.58, A 0.50
+window 16 A A A: B in middle chunks 0.83, A 0.75
+[2026-10-24 20:13:53,230]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 82, 70), ('onset', 1100), ('reed', 29, 50)
+[2026-10-24 20:13:53,230]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+window 16 A B A cut: B in middle chunks 0.75, A 0.75
+window 16 A B A blend: B in middle chunks 0.67, A 0.83
+window 17 no motif: B in middle chunks 0.42, A 0.88
+[2026-10-24 20:15:44,529]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 70), ('onset', 580), ('synth_lead', 103, 70)
+[2026-10-24 20:15:44,529]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+window 17 A A A: B in middle chunks 0.83, A 1.00
+window 17 A B A cut: B in middle chunks 0.67, A 1.00
+[2026-10-24 20:16:53,490]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 56, 60), ('onset', 2360), ('organ', 88, 70)
+[2026-10-24 20:16:53,490]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+window 17 A B A blend: B in middle chunks 0.50, A 0.88
+window 18 no motif: B in middle chunks 0.92, A 0.42
+window 18 A A A: B in middle chunks 0.67, A 1.00
+window 18 A B A cut: B in middle chunks 1.00, A 0.58
+window 18 A B A blend: B in middle chunks 0.67, A 0.88
+window 19 no motif: B in middle chunks 0.75, A 0.50
+window 19 A A A: B in middle chunks 0.05, A 0.88
+window 19 A B A cut: B in middle chunks 0.70, A 0.75
+window 19 A B A blend: B in middle chunks 0.70, A 0.50
+JOBDONE 

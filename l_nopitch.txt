@@ -1,0 +1,14 @@
+piece 1: stalled 4.8 s, tries 21/9, wait a [np.float64(0.908229166666672), None], wait b [None]
+piece 2: stalled 5.0 s, tries 21/10, wait a [np.float64(2.375468749999982), np.float64(3.4954687500001)], wait b [None]
+piece 3: stalled 23.7 s, tries 36/12, wait a [None, None], wait b [np.float64(1.537135416666672)]
+piece 4: stalled 83.9 s, tries 79/28, wait a [np.float64(0.5596874999999955), None], wait b [None]
+piece 5: stalled 9.1 s, tries 29/9, wait a [None, None], wait b [np.float64(6.099374999999952)]
+piece 6: stalled 6.9 s, tries 23/14, wait a [np.float64(7.660520833333351), np.float64(4.6787499999999795)], wait b [np.float64(2.948750000000018)]
+piece 7: stalled 10.9 s, tries 33/12, wait a [np.float64(4.793124999999975), None], wait b [np.float64(3.9731250000000387)]
+piece 8: stalled 13.9 s, tries 28/10, wait a [np.float64(2.158489583333335), None], wait b [None]
+piece 9: stalled 1.5 s, tries 13/4, wait a [None, None], wait b [None]
+piece 10: stalled 0.0 s, tries 11/6, wait a [np.float64(4.549427083333342), None], wait b [np.float64(6.669427083333346)]
+piece 11: stalled 0.7 s, tries 23/9, wait a [None, np.float64(5.3331249999999955)], wait b [np.float64(5.352291666666673)]
+piece 12: stalled 14.2 s, tries 32/9, wait a [None, np.float64(0.4451562500000037)], wait b [None]
+saved listening-tokens\live_checkpoint_exact_long_g2_full_long_exact_space_fitkey_retry_kick_tunes_fair_steady4_dry1.json
+JOBDONE 

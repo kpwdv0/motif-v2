@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "C:\Users\kira\motif-v2\scorestuff.py", line 65, in <module>
+    runs = json.load(open(fn))
+                     ^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'listening-tokens\\live_checkpoint_dpo_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3.json'
+JOBDONE 

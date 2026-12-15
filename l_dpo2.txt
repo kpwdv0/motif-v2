@@ -1,0 +1,12 @@
+piece 1: stalled 0.0 s, tries 17/5, wait a [None, None], wait b [None]
+piece 2: stalled 0.0 s, tries 29/14, wait a [None, None], wait b [np.float64(7.972135416666667)]
+piece 3: stalled 0.0 s, tries 16/7, wait a [np.float64(5.070729166666659), None], wait b [None]
+piece 4: stalled 0.0 s, tries 21/8, wait a [None, None], wait b [np.float64(6.785885416666687)]
+piece 5: stalled 0.0 s, tries 27/8, wait a [None, None], wait b [None]
+piece 6: stalled 0.0 s, tries 23/8, wait a [None, None], wait b [None]
+piece 7: stalled 0.0 s, tries 19/7, wait a [np.float64(7.533385416666661), None], wait b [None]
+[2026-11-26 20:24:12,963]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 86, 40), ('onset', 2510), ('organ', 74, 120)
+[2026-11-26 20:24:12,963]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+piece 8: stalled 0.0 s, tries 29/11, wait a [np.float64(5.056249999999977), None], wait b [None]
+saved listening-tokens\live_checkpoint_dpo_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3.json
+JOBDONE 

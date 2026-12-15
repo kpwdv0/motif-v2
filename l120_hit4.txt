@@ -1,0 +1,49 @@
+piece 1: stalled 0.0 s, tries 66/26, wait a [np.float64(6.22140625000003), None], wait b [None, np.float64(4.171406250000075)]
+[2026-11-28 13:16:39,102]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 83, 70), ('onset', 1910), <D>
+[2026-11-28 13:17:12,219]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 71, 50), ('onset', 1750), <D>
+piece 2: stalled 0.0 s, tries 68/37, wait a [None, None], wait b [np.float64(2.7861979166666657), np.float64(5.406197916666656)]
+piece 3: stalled 0.0 s, tries 67/28, wait a [np.float64(4.970416666666658), None], wait b [None, None]
+[2026-11-28 13:20:15,179]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 78, 50), ('onset', 440), <D>
+[2026-11-28 13:21:00,477]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 75, 40), ('onset', 620), ('piano', 48, 120)
+piece 4: stalled 0.0 s, tries 58/31, wait a [np.float64(2.106927083333332), np.float64(4.765833333333319)], wait b [np.float64(3.755833333333328), None]
+piece 5: stalled 0.0 s, tries 63/27, wait a [None, None], wait b [np.float64(7.544166666666683), None]
+[2026-11-28 13:25:12,026]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 75, 90), ('onset', 1830), ('reed', 70, 0)
+[2026-11-28 13:25:12,026]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+piece 6: stalled 0.0 s, tries 38/27, wait a [np.float64(1.2269791666667516), None], wait b [np.float64(7.032760416666747), np.float64(6.472760416666688)]
+piece 7: stalled 0.0 s, tries 39/21, wait a [np.float64(1.9777083333333252), None], wait b [None, None]
+[2026-11-28 13:27:48,454]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 85, 60), ('onset', 1440), <D>
+[2026-11-28 13:27:56,301]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 73, 70), ('onset', 340), <D>
+[2026-11-28 13:28:11,187]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 87, 80), ('piano', 80, 20), ('onset', 940)
+piece 8: stalled 0.0 s, tries 61/32, wait a [None, np.float64(7.393958333333387)], wait b [None, None]
+[2026-11-28 13:31:37,981]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 52, 50), ('onset', 1950), ('strings', 12, 120)
+[2026-11-28 13:31:37,981]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-11-28 13:31:38,029]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 52, 50), ('onset', 2080), <D>
+piece 9: stalled 0.0 s, tries 67/30, wait a [None, np.float64(6.504114583333347)], wait b [None, None]
+piece 10: stalled 0.0 s, tries 82/31, wait a [None, None], wait b [None, np.float64(4.700208333333336)]
+piece 11: stalled 0.0 s, tries 45/22, wait a [None, None], wait b [None, None]
+piece 12: stalled 0.0 s, tries 67/36, wait a [np.float64(7.940677083333355), None], wait b [np.float64(3.5706770833333223), None]
+piece 13: stalled 0.0 s, tries 64/38, wait a [None, np.float64(6.256041666666704)], wait b [None, np.float64(3.739739583333318)]
+piece 14: stalled 0.0 s, tries 50/25, wait a [np.float64(3.3585416666666656), None], wait b [None, None]
+piece 15: stalled 0.0 s, tries 47/33, wait a [None, np.float64(3.360989583333378)], wait b [None, np.float64(4.890989583333351)]
+[2026-11-28 13:44:06,647]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 68, 80), ('onset', 1920), ('reed', 16, 120)
+[2026-11-28 13:44:06,647]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+[2026-11-28 13:44:58,963]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 52, 80), ('onset', 300), <D>
+piece 16: stalled 0.4 s, tries 88/48, wait a [np.float64(0.6551562500000006), None], wait b [np.float64(6.315156250000001), np.float64(2.4951562499999937)]
+piece 17: stalled 0.0 s, tries 41/29, wait a [np.float64(0.7795833333333348), None], wait b [None, None]
+piece 18: stalled 0.0 s, tries 59/35, wait a [np.float64(6.648385416666656), np.float64(7.398385416666656)], wait b [None, None]
+piece 19: stalled 0.0 s, tries 85/49, wait a [None, np.float64(0.8822916666666742)], wait b [np.float64(5.304375000000007), None]
+[2026-11-28 13:52:31,038]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 80), ('onset', 3700), ('strings', 42, 40)
+[2026-11-28 13:52:31,038]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+piece 20: stalled 5.6 s, tries 146/52, wait a [None, None], wait b [np.float64(0.6602083333333368), None]
+[2026-11-28 13:54:44,503]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 54, 50), ('onset', 1980), ('ensemble', 70, 50)
+[2026-11-28 13:54:44,503]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+piece 21: stalled 0.0 s, tries 75/33, wait a [np.float64(5.076302083333346), None], wait b [None, None]
+piece 22: stalled 0.3 s, tries 82/43, wait a [np.float64(6.658593749999994), None], wait b [None, np.float64(5.5394791666666094)]
+[2026-11-28 13:58:13,753]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 60, 70), ('onset', 240), ('bass', 63, 60)
+[2026-11-28 13:58:13,753]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-28 13:59:07,389]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 72, 70), ('onset', 1880), ('pipe', 47, 100)
+[2026-11-28 13:59:07,389]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+piece 23: stalled 1.5 s, tries 116/44, wait a [None, np.float64(6.013333333333335)], wait b [None, None]
+piece 24: stalled 0.0 s, tries 66/25, wait a [None, None], wait b [None, None]
+saved listening-tokens\live_checkpoint_dpo_hit4_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n24.json
+JOBDONE 

@@ -1,0 +1,8 @@
+A {'ok': True}
+press {'ok': True}
+A end {'ok': True} notes 628, behind playback 59.3s of 60
+B {'ok': True}
+press {'ok': True}
+B end {'ok': True} notes 646, behind playback 50.3s of 60
+logs: ['e2etest_A_1797042218.json', 'e2etest_A_1797042218.mid', 'e2etest_B_1797042286.json', 'e2etest_B_1797042286.mid']
+key: {'e2etest': {'A': 'base', 'B': 'trained'}}

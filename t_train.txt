@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': False, 'variations': False} 2
+0 variation spots
+epoch 1 step 50: loss 2.2056, 10.84s/step
+epoch 1 step 100: loss 2.1777, 9.88s/step
+epoch 1 step 150: loss 2.1892, 9.42s/step
+epoch 1 step 200: loss 2.2443, 9.04s/step
+epoch 1 step 250: loss 2.1635, 8.92s/step
+epoch 1 step 300: loss 2.1633, 8.87s/step
+epoch 1 step 350: loss 2.1863, 8.80s/step
+epoch 1 step 400: loss 2.1346, 8.84s/step
+epoch 1 step 450: loss 2.1257, 8.78s/step
+epoch 1 step 500: loss 2.0862, 8.82s/step
+epoch 1 step 550: loss 2.1608, 9.39s/step
+epoch 1 step 600: loss 2.1338, 9.76s/step
+epoch 1 step 650: loss 2.1590, 10.12s/step
+epoch 1 step 700: loss 2.1240, 10.60s/step
+epoch 1 step 750: loss 2.0629, 10.93s/step
+epoch 1 step 800: loss 2.0245, 11.20s/step
+epoch 1 step 850: loss 2.0764, 11.23s/step
+epoch 1 step 900: loss 2.0743, 10.86s/step
+epoch 1: motifs 1.9237, none 2.1064, wrong 2.1437, shifted 2.0288
+saved checkpoint_tunes.pt
+epoch 2 step 50: loss 2.0340, 3.40s/step
+epoch 2 step 100: loss 2.0152, 3.14s/step
+epoch 2 step 150: loss 1.9980, 3.13s/step
+epoch 2 step 200: loss 1.9618, 3.25s/step
+epoch 2 step 250: loss 2.0352, 3.20s/step
+epoch 2 step 300: loss 1.9899, 3.17s/step
+epoch 2 step 350: loss 1.9661, 3.20s/step
+epoch 2 step 400: loss 1.9837, 3.20s/step
+epoch 2 step 450: loss 2.0015, 3.16s/step
+epoch 2 step 500: loss 1.9136, 3.14s/step
+epoch 2 step 550: loss 1.9367, 3.14s/step
+epoch 2 step 600: loss 1.9327, 3.19s/step
+epoch 2 step 650: loss 1.9011, 3.25s/step
+epoch 2 step 700: loss 1.9338, 3.24s/step
+epoch 2 step 750: loss 1.9302, 3.24s/step
+epoch 2 step 800: loss 1.9089, 3.23s/step
+epoch 2 step 850: loss 1.9358, 3.24s/step
+epoch 2 step 900: loss 1.8935, 3.24s/step
+epoch 2: motifs 1.8871, none 2.0689, wrong 2.1151, shifted 1.9985
+saved checkpoint_tunes.pt
+JOBDONE 

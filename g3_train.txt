@@ -1,0 +1,18 @@
+52 windows, 50 used, 12.21s/step
+104 windows, 100 used, 11.34s/step
+156 windows, 150 used, 11.74s/step
+209 windows, 200 used, 11.51s/step
+261 windows, 250 used, 11.54s/step
+314 windows, 300 used, 11.19s/step
+365 windows, 350 used, 11.07s/step
+415 windows, 400 used, 11.12s/step
+466 windows, 450 used, 11.05s/step
+516 windows, 500 used, 11.17s/step
+566 windows, 550 used, 11.17s/step
+617 windows, 600 used, 11.10s/step
+668 windows, 650 used, 11.13s/step
+719 windows, 700 used, 11.27s/step
+772 windows, 750 used, 11.32s/step
+used 776 of 800 windows
+saved checkpoint_grpo30.pt
+JOBDONE 

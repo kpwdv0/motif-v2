@@ -1,0 +1,86 @@
+window 0 no motif: B in middle chunks 0.40, A 0.75
+window 0 A A A: B in middle chunks 0.40, A 0.85
+window 0 A B A cut: B in middle chunks 0.50, A 0.85
+window 0 A B A blend: B in middle chunks 0.50, A 0.85
+window 1 no motif: B in middle chunks 0.42, A 1.00
+window 1 A A A: B in middle chunks 0.83, A 0.94
+window 1 A B A cut: B in middle chunks 0.67, A 0.94
+window 1 A B A blend: B in middle chunks 0.58, A 0.88
+window 2 no motif: B in middle chunks 0.75, A 0.92
+window 2 A A A: B in middle chunks 0.70, A 1.00
+window 2 A B A cut: B in middle chunks 0.95, A 0.75
+window 2 A B A blend: B in middle chunks 0.50, A 0.92
+window 3 no motif: B in middle chunks 0.56, A 1.00
+window 3 A A A: B in middle chunks 0.75, A 1.00
+window 3 A B A cut: B in middle chunks 0.94, A 0.50
+window 3 A B A blend: B in middle chunks 0.94, A 1.00
+window 4 no motif: B in middle chunks 0.81, A 0.88
+window 4 A A A: B in middle chunks 0.31, A 0.94
+window 4 A B A cut: B in middle chunks 0.75, A 0.94
+window 4 A B A blend: B in middle chunks 0.75, A 0.88
+window 5 no motif: B in middle chunks 0.56, A 0.50
+window 5 A A A: B in middle chunks 0.56, A 0.83
+window 5 A B A cut: B in middle chunks 0.69, A 0.83
+window 5 A B A blend: B in middle chunks 0.69, A 0.92
+window 6 no motif: B in middle chunks 0.38, A 0.75
+window 6 A A A: B in middle chunks 0.62, A 0.65
+window 6 A B A cut: B in middle chunks 0.00, A 0.25
+window 6 A B A blend: B in middle chunks 1.00, A 0.85
+window 7 no motif: B in middle chunks 1.00, A 0.88
+window 7 A A A: B in middle chunks 0.50, A 1.00
+window 7 A B A cut: B in middle chunks 1.00, A 0.69
+window 7 A B A blend: B in middle chunks 0.25, A 0.50
+window 8 no motif: B in middle chunks 0.20, A 0.70
+[2026-10-18 01:49:55,731]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 70), ('onset', 580), <D>
+window 8 A A A: B in middle chunks 0.40, A 1.00
+window 8 A B A cut: B in middle chunks 0.25, A 1.00
+window 8 A B A blend: B in middle chunks 0.80, A 0.75
+window 9 no motif: B in middle chunks 0.44, A 0.42
+window 9 A A A: B in middle chunks 0.38, A 0.92
+window 9 A B A cut: B in middle chunks 0.62, A 0.75
+window 9 A B A blend: B in middle chunks 0.88, A 0.92
+window 10 no motif: B in middle chunks 0.50, A 0.75
+window 10 A A A: B in middle chunks 0.67, A 0.75
+window 10 A B A cut: B in middle chunks 0.75, A 0.81
+window 10 A B A blend: B in middle chunks 0.58, A 0.81
+window 11 no motif: B in middle chunks 0.75, A 0.96
+window 11 A A A: B in middle chunks 0.50, A 0.83
+window 11 A B A cut: B in middle chunks 0.75, A 0.54
+window 11 A B A blend: B in middle chunks 0.75, A 0.79
+window 12 no motif: B in middle chunks 0.06, A 0.65
+window 12 A A A: B in middle chunks 0.81, A 0.45
+window 12 A B A cut: B in middle chunks 0.56, A 0.80
+window 12 A B A blend: B in middle chunks 0.62, A 0.80
+window 13 no motif: B in middle chunks 0.55, A 0.75
+window 13 A A A: B in middle chunks 0.65, A 0.33
+window 13 A B A cut: B in middle chunks 0.80, A 0.83
+window 13 A B A blend: B in middle chunks 0.95, A 0.83
+window 14 no motif: B in middle chunks 0.75, A 0.88
+window 14 A A A: B in middle chunks 0.75, A 0.81
+window 14 A B A cut: B in middle chunks 1.00, A 0.81
+[2026-10-18 02:05:54,881]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 71, 60), ('onset', 150), ('pipe', 69, 50)
+[2026-10-18 02:05:54,881]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+window 14 A B A blend: B in middle chunks 0.75, A 0.88
+window 15 no motif: B in middle chunks 0.19, A 0.67
+window 15 A A A: B in middle chunks 0.56, A 0.92
+window 15 A B A cut: B in middle chunks 0.50, A 0.50
+window 15 A B A blend: B in middle chunks 0.94, A 0.75
+window 16 no motif: B in middle chunks 0.83, A 0.83
+window 16 A A A: B in middle chunks 0.83, A 0.00
+window 16 A B A cut: B in middle chunks 0.67, A 0.58
+window 16 A B A blend: B in middle chunks 0.58, A 0.58
+window 17 no motif: B in middle chunks 1.00, A 0.38
+window 17 A A A: B in middle chunks 0.58, A 0.75
+[2026-10-18 02:12:43,685]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 80, 60), ('onset', 2930), ('ensemble', 77, 100)
+[2026-10-18 02:12:43,685]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+window 17 A B A cut: B in middle chunks 0.33, A 0.69
+window 17 A B A blend: B in middle chunks 0.33, A 0.81
+window 18 no motif: B in middle chunks 0.58, A 0.96
+window 18 A A A: B in middle chunks 0.58, A 0.92
+window 18 A B A cut: B in middle chunks 0.83, A 0.50
+window 18 A B A blend: B in middle chunks 0.58, A 1.00
+window 19 no motif: B in middle chunks 0.85, A 0.62
+window 19 A A A: B in middle chunks 0.75, A 0.75
+window 19 A B A cut: B in middle chunks 0.45, A 0.50
+window 19 A B A blend: B in middle chunks 0.90, A 0.75
+JOBDONE 

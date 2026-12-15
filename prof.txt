@@ -1,0 +1,8 @@
+saved 1 windows
+window total 570.9s (incl loading)
+notes_to_ids: 0.3s over 43 calls
+sample: 16.6s over 13 calls
+new_notes: 0.6s over 43 calls
+segs: 3.8s over 5 calls
+long_reward: 3.7s over 4 calls
+JOBDONE 

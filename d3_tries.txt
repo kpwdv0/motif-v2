@@ -1,0 +1,23 @@
+50 windows, reward 2.36, 2.8s/window
+100 windows, reward 2.49, 2.8s/window
+150 windows, reward 2.27, 2.8s/window
+200 windows, reward 2.52, 2.8s/window
+250 windows, reward 2.40, 2.8s/window
+300 windows, reward 2.51, 2.8s/window
+350 windows, reward 2.52, 2.8s/window
+400 windows, reward 2.46, 2.8s/window
+450 windows, reward 2.49, 2.8s/window
+500 windows, reward 2.64, 2.8s/window
+550 windows, reward 2.44, 2.8s/window
+600 windows, reward 2.52, 2.8s/window
+650 windows, reward 2.24, 2.8s/window
+700 windows, reward 2.48, 2.8s/window
+750 windows, reward 2.43, 2.8s/window
+800 windows, reward 2.75, 2.8s/window
+850 windows, reward 2.44, 2.8s/window
+900 windows, reward 2.29, 2.8s/window
+[2026-11-27 10:17:19,122]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+950 windows, reward 2.41, 2.8s/window
+1000 windows, reward 2.13, 2.8s/window
+saved 1000 windows
+JOBDONE 

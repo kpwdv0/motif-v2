@@ -1,0 +1,2 @@
+saved roll_checkpoint_fresh_full_long_4, 554 notes, seed ends at 19.8s
+JOBDONE 

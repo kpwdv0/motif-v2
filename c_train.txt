@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': False, 'variations': False, 'cues': True} 2
+0 variation spots
+epoch 1 step 50: loss 2.2094, 2.73s/step
+epoch 1 step 100: loss 2.1747, 2.80s/step
+epoch 1 step 150: loss 2.1802, 2.73s/step
+epoch 1 step 200: loss 2.2259, 2.63s/step
+epoch 1 step 250: loss 2.1396, 2.65s/step
+epoch 1 step 300: loss 2.1465, 2.67s/step
+epoch 1 step 350: loss 2.1683, 2.67s/step
+epoch 1 step 400: loss 2.1165, 2.70s/step
+epoch 1 step 450: loss 2.1124, 2.69s/step
+epoch 1 step 500: loss 2.0681, 2.72s/step
+epoch 1 step 550: loss 2.1348, 2.75s/step
+epoch 1 step 600: loss 2.1139, 2.72s/step
+epoch 1 step 650: loss 2.1421, 2.70s/step
+epoch 1 step 700: loss 2.0995, 2.73s/step
+epoch 1 step 750: loss 2.0468, 2.73s/step
+epoch 1 step 800: loss 2.0048, 2.73s/step
+epoch 1 step 850: loss 2.0537, 2.71s/step
+epoch 1 step 900: loss 2.0511, 2.73s/step
+epoch 1: motifs 1.8707, none 2.1182, wrong 2.1531, shifted 1.9961
+saved checkpoint_cues.pt
+epoch 2 step 50: loss 2.0163, 2.89s/step
+epoch 2 step 100: loss 2.0000, 2.61s/step
+epoch 2 step 150: loss 1.9787, 2.60s/step
+epoch 2 step 200: loss 1.9482, 2.70s/step
+epoch 2 step 250: loss 2.0124, 2.65s/step
+epoch 2 step 300: loss 1.9787, 2.60s/step
+epoch 2 step 350: loss 1.9485, 2.62s/step
+epoch 2 step 400: loss 1.9646, 2.62s/step
+epoch 2 step 450: loss 1.9878, 2.57s/step
+epoch 2 step 500: loss 1.8981, 2.56s/step
+epoch 2 step 550: loss 1.9221, 2.57s/step
+epoch 2 step 600: loss 1.9169, 2.62s/step
+epoch 2 step 650: loss 1.8888, 2.67s/step
+epoch 2 step 700: loss 1.9140, 2.67s/step
+epoch 2 step 750: loss 1.9163, 2.66s/step
+epoch 2 step 800: loss 1.8967, 2.64s/step
+epoch 2 step 850: loss 1.9165, 2.65s/step
+epoch 2 step 900: loss 1.8885, 2.66s/step
+epoch 2: motifs 1.8320, none 2.0903, wrong 2.1480, shifted 1.9685
+saved checkpoint_cues.pt
+JOBDONE 

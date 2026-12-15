@@ -1,0 +1,55 @@
+25 windows, 100/100 tries long enough, consistency 0.698, diversity 1.787, hit 0.58, 16.5s/window
+50 windows, 100/100 tries long enough, consistency 0.689, diversity 1.816, hit 0.66, 17.1s/window
+75 windows, 100/100 tries long enough, consistency 0.707, diversity 1.750, hit 0.48, 17.8s/window
+100 windows, 100/100 tries long enough, consistency 0.698, diversity 1.776, hit 0.60, 18.0s/window
+[2026-12-11 22:05:36,194]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+125 windows, 100/100 tries long enough, consistency 0.674, diversity 1.842, hit 0.53, 18.5s/window
+150 windows, 100/100 tries long enough, consistency 0.685, diversity 1.801, hit 0.56, 18.5s/window
+[2026-12-11 22:24:47,413]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+175 windows, 99/100 tries long enough, consistency 0.695, diversity 1.781, hit 0.51, 18.2s/window
+200 windows, 100/100 tries long enough, consistency 0.695, diversity 1.805, hit 0.62, 18.1s/window
+225 windows, 100/100 tries long enough, consistency 0.690, diversity 1.757, hit 0.62, 18.1s/window
+[2026-12-11 22:48:03,717]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 78, 70), ('onset', 4720), ('guitar', 96, 50)
+[2026-12-11 22:48:03,717]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-12-11 22:51:47,088]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 53, 30), ('onset', 1080), ('piano', 59, 70)
+250 windows, 100/100 tries long enough, consistency 0.688, diversity 1.794, hit 0.51, 18.4s/window
+[2026-12-11 22:55:47,545]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+275 windows, 99/100 tries long enough, consistency 0.673, diversity 1.815, hit 0.56, 18.5s/window
+300 windows, 100/100 tries long enough, consistency 0.697, diversity 1.785, hit 0.51, 18.5s/window
+325 windows, 100/100 tries long enough, consistency 0.685, diversity 1.815, hit 0.53, 18.6s/window
+350 windows, 100/100 tries long enough, consistency 0.669, diversity 1.868, hit 0.51, 18.5s/window
+[2026-12-11 23:29:58,005]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 51, 50), ('piano', 69, 100), ('onset', 2260)
+375 windows, 99/100 tries long enough, consistency 0.697, diversity 1.768, hit 0.50, 18.4s/window
+400 windows, 99/100 tries long enough, consistency 0.695, diversity 1.790, hit 0.60, 18.3s/window
+425 windows, 100/100 tries long enough, consistency 0.734, diversity 1.679, hit 0.53, 18.3s/window
+450 windows, 99/100 tries long enough, consistency 0.746, diversity 1.695, hit 0.65, 18.3s/window
+[2026-12-11 23:58:05,373]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 67, 50), ('onset', 1280), ('piano', 101, 70)
+475 windows, 100/100 tries long enough, consistency 0.727, diversity 1.740, hit 0.54, 18.2s/window
+500 windows, 100/100 tries long enough, consistency 0.672, diversity 1.846, hit 0.40, 18.3s/window
+525 windows, 100/100 tries long enough, consistency 0.660, diversity 1.876, hit 0.49, 18.4s/window
+[2026-12-12 00:21:55,417]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 48, 80), ('onset', 3900), ('pipe', 106, 120)
+[2026-12-12 00:21:55,417]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+550 windows, 100/100 tries long enough, consistency 0.669, diversity 1.841, hit 0.48, 18.3s/window
+575 windows, 100/100 tries long enough, consistency 0.671, diversity 1.844, hit 0.46, 18.2s/window
+[2026-12-12 00:35:01,377]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-12-12 00:38:22,505]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+600 windows, 100/100 tries long enough, consistency 0.702, diversity 1.786, hit 0.52, 18.4s/window
+[2026-12-12 00:43:05,472]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: strings 
+[2026-12-12 00:43:08,192]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+625 windows, 99/100 tries long enough, consistency 0.666, diversity 1.861, hit 0.49, 18.3s/window
+[2026-12-12 00:47:45,246]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 58, 70), ('onset', 1110), <D>
+[2026-12-12 00:48:12,351]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 70, 40), ('onset', 260), <D>
+[2026-12-12 00:49:34,222]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+650 windows, 100/100 tries long enough, consistency 0.670, diversity 1.836, hit 0.52, 18.4s/window
+675 windows, 99/100 tries long enough, consistency 0.694, diversity 1.793, hit 0.59, 18.3s/window
+[2026-12-12 01:04:09,343]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 40), ('onset', 1320), ('organ', 31, 80)
+[2026-12-12 01:04:09,344]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+700 windows, 100/100 tries long enough, consistency 0.746, diversity 1.668, hit 0.59, 18.3s/window
+725 windows, 100/100 tries long enough, consistency 0.699, diversity 1.758, hit 0.54, 18.2s/window
+750 windows, 100/100 tries long enough, consistency 0.715, diversity 1.775, hit 0.59, 18.2s/window
+775 windows, 100/100 tries long enough, consistency 0.709, diversity 1.765, hit 0.47, 18.1s/window
+[2026-12-12 01:31:51,363]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-12-12 01:31:54,236]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 53, 70), ('onset', 4970), ('organ', 16, 110)
+[2026-12-12 01:31:54,236]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('organ', 16, 110), ('onset', 4860), ('piano', 87, 70)
+800 windows, 98/100 tries long enough, consistency 0.693, diversity 1.799, hit 0.51, 18.3s/window
+saved 800 windows

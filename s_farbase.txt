@@ -1,0 +1,25 @@
+window 0 no motif: B in middle chunks 0.38, A 0.50
+window 0 A A A: B in middle chunks 0.17, A 0.50
+window 0 A B A cut: B in middle chunks 0.33, A 1.00
+window 0 A B A blend: B in middle chunks 0.42, A 1.00
+window 1 no motif: B in middle chunks 0.50, A 0.50
+window 1 A A A: B in middle chunks 0.50, A 1.00
+window 1 A B A cut: B in middle chunks 0.25, A 0.85
+window 1 A B A blend: B in middle chunks 0.50, A 1.00
+window 2 no motif: B in middle chunks 0.00, A 0.75
+window 2 A A A: B in middle chunks 0.67, A 0.75
+window 2 A B A cut: B in middle chunks 0.67, A 0.95
+window 2 A B A blend: B in middle chunks 0.50, A 0.95
+window 3 no motif: B in middle chunks 0.56, A 0.69
+window 3 A A A: B in middle chunks 0.44, A 0.50
+window 3 A B A cut: B in middle chunks 0.50, A 0.50
+window 3 A B A blend: B in middle chunks 0.75, A 0.50
+window 4 no motif: B in middle chunks 0.56, A 0.62
+window 4 A A A: B in middle chunks 0.56, A 0.56
+window 4 A B A cut: B in middle chunks 0.75, A 0.69
+window 4 A B A blend: B in middle chunks 0.75, A 0.81
+window 5 no motif: B in middle chunks 0.67, A 0.75
+window 5 A A A: B in middle chunks 0.75, A 1.00
+window 5 A B A cut: B in middle chunks 0.42, A 0.62
+window 5 A B A blend: B in middle chunks 0.58, A 0.88
+JOBDONE 

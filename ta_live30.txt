@@ -1,0 +1,35 @@
+piece 1: stalled 0.6 s, tries 31/9, wait a [None, None], wait b [None]
+piece 2: stalled 0.0 s, tries 25/15, wait a [np.float64(5.03989583333334), np.float64(3.9051041666666677)], wait b [np.float64(2.685104166666669)]
+piece 3: stalled 0.0 s, tries 30/10, wait a [np.float64(7.198437500000004), np.float64(6.460416666666674)], wait b [None]
+piece 4: stalled 0.0 s, tries 31/13, wait a [np.float64(0.25583333333332803), None], wait b [np.float64(3.756562500000001)]
+piece 5: stalled 0.0 s, tries 21/9, wait a [np.float64(6.607083333333335), np.float64(4.194166666666675)], wait b [None]
+[2026-11-29 19:20:04,799]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 72, 10), ('onset', 4860), ('piano', 46, 40)
+piece 6: stalled 0.0 s, tries 35/11, wait a [None, None], wait b [None]
+piece 7: stalled 0.0 s, tries 8/7, wait a [np.float64(4.774843750000002), np.float64(5.077708333333334)], wait b [np.float64(5.757708333333326)]
+piece 8: stalled 0.0 s, tries 24/9, wait a [None, np.float64(4.256249999999966)], wait b [None]
+piece 9: stalled 0.0 s, tries 23/10, wait a [None, np.float64(4.32911458333335)], wait b [None]
+piece 10: stalled 0.0 s, tries 38/12, wait a [None, np.float64(6.820833333333326)], wait b [None]
+[2026-11-29 19:22:44,570]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 71, 80), ('onset', 370), ('pipe', 39, 100)
+[2026-11-29 19:22:44,570]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: pipe 
+piece 11: stalled 0.0 s, tries 22/12, wait a [np.float64(0.2990624999999909), np.float64(6.403229166666961)], wait b [None]
+piece 12: stalled 0.0 s, tries 39/14, wait a [None, np.float64(5.267916666666679)], wait b [np.float64(3.2423958333333474)]
+piece 13: stalled 0.0 s, tries 18/11, wait a [np.float64(3.977031249999996), np.float64(2.086510416666698)], wait b [None]
+piece 14: stalled 0.0 s, tries 13/8, wait a [None, np.float64(4.55854166666667)], wait b [np.float64(3.98854166666667)]
+piece 15: stalled 0.0 s, tries 15/9, wait a [np.float64(2.0009895833333644), None], wait b [np.float64(4.790989583333385)]
+[2026-11-29 19:25:17,187]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 80), ('onset', 650), ('piano', 112, 20)
+piece 16: stalled 0.2 s, tries 21/13, wait a [np.float64(0.9051562500000006), None], wait b [np.float64(3.945156250000002)]
+[2026-11-29 19:25:47,081]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 90), ('onset', 1620), <D>
+piece 17: stalled 0.6 s, tries 20/14, wait a [np.float64(0.8295833333333462), np.float64(3.589583333333337)], wait b [np.float64(7.4500000000000455)]
+piece 18: stalled 0.0 s, tries 9/8, wait a [None, np.float64(1.2522395833333917)], wait b [np.float64(4.2636458333333564)]
+piece 19: stalled 0.0 s, tries 16/13, wait a [None, np.float64(2.949479166666663)], wait b [np.float64(4.603437499999998)]
+piece 20: stalled 12.0 s, tries 59/23, wait a [np.float64(3.8902083333333337), np.float64(1.4302083333333329)], wait b [None]
+piece 21: stalled 0.0 s, tries 46/13, wait a [None, None], wait b [None]
+piece 22: stalled 0.0 s, tries 26/10, wait a [np.float64(5.741510416666642), np.float64(5.874791666666681)], wait b [None]
+[2026-11-29 19:29:10,752]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 83, 110), ('onset', 530), ('guitar', 65, 10)
+[2026-11-29 19:29:10,752]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+piece 23: stalled 0.0 s, tries 34/13, wait a [np.float64(5.945104166666674), np.float64(7.669843749999998)], wait b [None]
+[2026-11-29 19:29:39,886]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 44, 70), ('onset', 3610), ('synth_lead', 116, 70)
+[2026-11-29 19:29:39,886]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+piece 24: stalled 0.0 s, tries 24/9, wait a [None, None], wait b [np.float64(5.007499999999993)]
+saved listening-tokens\live_checkpoint_mixedattn_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_n24.json
+JOBDONE 

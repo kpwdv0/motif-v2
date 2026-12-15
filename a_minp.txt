@@ -1,0 +1,3 @@
+piece 1: stalled 0.0 s, tries 124/37, wait a [None, None], wait b [None, None]
+[2026-12-15 17:16:36,560]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 71, 50), ('onset', 2430), <D>
+piece 2: stalled 0.0 s, tries 69/56, wait a [None, np.float64(2.9561979166666816)], wait b [np.float64(7.186197916666671), np.float64(5.186197916666686)]

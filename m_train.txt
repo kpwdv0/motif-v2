@@ -1,0 +1,43 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.0, 'fresh': True, 'motif_weight': 6.0, 'full_context': True} 2
+epoch 1 step 50: loss 2.6614, 2.17s/step
+epoch 1 step 100: loss 2.5497, 2.35s/step
+epoch 1 step 150: loss 2.6006, 2.28s/step
+epoch 1 step 200: loss 2.4987, 2.33s/step
+epoch 1 step 250: loss 2.5645, 2.44s/step
+epoch 1 step 300: loss 2.4539, 2.41s/step
+epoch 1 step 350: loss 2.4099, 2.44s/step
+epoch 1 step 400: loss 2.5798, 2.49s/step
+epoch 1 step 450: loss 2.4878, 2.51s/step
+epoch 1 step 500: loss 2.4218, 2.47s/step
+epoch 1 step 550: loss 2.4173, 2.47s/step
+epoch 1 step 600: loss 2.3707, 2.47s/step
+epoch 1 step 650: loss 2.4524, 2.50s/step
+epoch 1 step 700: loss 2.4905, 2.52s/step
+epoch 1 step 750: loss 2.4638, 2.50s/step
+epoch 1 step 800: loss 2.3487, 2.53s/step
+epoch 1 step 850: loss 2.5460, 2.53s/step
+epoch 1 step 900: loss 2.4229, 2.54s/step
+epoch 1: motifs 1.7987, none 1.8912, wrong 1.9207, shifted 1.8667
+saved checkpoint_exact_w6.pt
+epoch 2 step 50: loss 2.2744, 2.91s/step
+epoch 2 step 100: loss 2.3747, 2.88s/step
+epoch 2 step 150: loss 2.3030, 2.77s/step
+epoch 2 step 200: loss 2.3326, 2.72s/step
+epoch 2 step 250: loss 2.3011, 2.68s/step
+epoch 2 step 300: loss 2.1951, 2.68s/step
+epoch 2 step 350: loss 2.2017, 2.68s/step
+epoch 2 step 400: loss 2.2021, 2.70s/step
+epoch 2 step 450: loss 2.1757, 2.61s/step
+epoch 2 step 500: loss 2.1773, 2.57s/step
+epoch 2 step 550: loss 2.2203, 2.55s/step
+epoch 2 step 600: loss 2.2200, 2.56s/step
+epoch 2 step 650: loss 2.1400, 2.59s/step
+epoch 2 step 700: loss 2.2537, 2.59s/step
+epoch 2 step 750: loss 2.1561, 2.61s/step
+epoch 2 step 800: loss 2.2913, 2.62s/step
+epoch 2 step 850: loss 2.1445, 2.61s/step
+epoch 2 step 900: loss 2.2515, 2.60s/step
+epoch 2: motifs 1.7572, none 1.8576, wrong 1.8904, shifted 1.8364
+saved checkpoint_exact_w6.pt
+JOBDONE 

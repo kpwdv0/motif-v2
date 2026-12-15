@@ -1,0 +1,16 @@
+grpo30m_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4
+   bass share 9% (opening 19%), 5 s stretches with no bass 37%, motif plays/min 7.8, freeze 0 s
+grpo30m_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_bass2
+   bass share 14% (opening 19%), 5 s stretches with no bass 21%, motif plays/min 5.5, freeze 0 s
+grpo30m_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_dry1
+   bass share 10% (opening 19%), 5 s stretches with no bass 36%, motif plays/min 8.2, freeze 0 s
+grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4
+   bass share 10% (opening 19%), 5 s stretches with no bass 45%, motif plays/min 8.8, freeze 1 s
+grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_bass2
+   bass share 15% (opening 19%), 5 s stretches with no bass 21%, motif plays/min 8.2, freeze 1 s
+grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_bass4
+   bass share 17% (opening 19%), 5 s stretches with no bass 15%, motif plays/min 8.8, freeze 1 s
+grpo30s_g4_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_dry1_lock
+   bass share 12% (opening 19%), 5 s stretches with no bass 31%, motif plays/min 6.9, freeze 14 s
+grpo30s_g6_full_long_exact_fitkey_retry_kick_pitch_batch_secs3_len120_n8_ctx30_steady4_dry1
+   bass share 9% (opening 19%), 5 s stretches with no bass 34%, motif plays/min 7.0, freeze 8 s

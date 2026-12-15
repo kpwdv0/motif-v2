@@ -1,0 +1,51 @@
+piece 1: stalled 0.0 s, tries 13/4, wait a [None, None], wait b [None]
+[2026-11-20 21:07:30,968]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 60, 30), ('onset', 3250), ('guitar', 30, 40)
+[2026-11-20 21:07:30,968]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+piece 2: stalled 1.1 s, tries 5/5, wait a [None, np.float64(6.648437500000007)], wait b [None]
+[2026-11-20 21:08:07,787]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 51, 80), ('onset', 4580), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:07,787]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 70, 70), ('onset', 4890), ('brass', 10, 80)
+[2026-11-20 21:08:07,787]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('brass', 10, 80), ('onset', 4930), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:07,787]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 59, 80), ('onset', 540), ('ensemble', 74, 50)
+[2026-11-20 21:08:07,787]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('ensemble', 74, 50), ('onset', 540), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:22,697]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 62, 110), ('onset', 4860), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:22,733]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 74, 110), ('onset', 4990), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:22,733]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 91, 40), ('onset', 180), ('reed', 2, 110)
+[2026-11-20 21:08:22,733]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: reed 
+[2026-11-20 21:08:22,749]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 62, 80), ('onset', 4790), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:22,749]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 43, 40), ('onset', 230), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:08:22,749]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 68, 90), ('onset', 270), ('prefix', 'instrument', 'piano')
+piece 3: stalled 0.0 s, tries 13/4, wait a [None, None], wait b [None]
+[2026-11-20 21:08:49,733]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 80), ('onset', 4580), ('bass', 127, 70)
+[2026-11-20 21:08:49,733]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-20 21:08:49,771]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 63, 30), ('onset', 3790), ('piano', 34, 50)
+[2026-11-20 21:09:12,129]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 84, 70), ('onset', 3650), ('synth_lead', 19, 40)
+[2026-11-20 21:09:12,129]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+[2026-11-20 21:09:12,151]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 85, 80), ('onset', 3970), ('bass', 43, 120)
+[2026-11-20 21:09:12,151]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-20 21:09:12,172]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 84, 70), ('onset', 3640), ('piano', 1, 60)
+[2026-11-20 21:09:12,193]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 87, 80), ('onset', 3660), ('guitar', 7, 70)
+[2026-11-20 21:09:12,193]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+piece 4: stalled 0.0 s, tries 14/5, wait a [None, None], wait b [None]
+[2026-11-20 21:09:42,118]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 67, 80), ('onset', 4110), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:09:53,117]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 71, 80), ('onset', 1920), ('guitar', 56, 90)
+[2026-11-20 21:09:53,117]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: guitar 
+[2026-11-20 21:09:53,137]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 56, 10), ('onset', 3690), ('bass', 53, 70)
+[2026-11-20 21:09:53,137]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: bass 
+[2026-11-20 21:09:53,172]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 72, 90), ('onset', 4990), ('prefix', 'instrument', 'piano')
+piece 5: stalled 0.0 s, tries 13/4, wait a [None, None], wait b [None]
+[2026-11-20 21:10:18,709]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 74, 80), ('onset', 4980), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:10:18,709]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 77, 70), ('onset', 60), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:10:18,709]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 37, 70), ('onset', 380), ('bass', 61, 70)
+[2026-11-20 21:10:18,709]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('bass', 61, 70), ('onset', 380), ('piano', 60, 110)
+piece 6: stalled 0.7 s, tries 14/5, wait a [None, None], wait b [None]
+[2026-11-20 21:10:42,321]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 64, 30), ('onset', 4700), ('synth_lead', 117, 10)
+[2026-11-20 21:10:42,321]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: synth_lead 
+[2026-11-20 21:10:42,371]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 66, 90), ('onset', 4000), ('organ', 26, 70)
+[2026-11-20 21:10:42,371]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: organ 
+piece 7: stalled 0.0 s, tries 5/2, wait a [None, None], wait b [None]
+[2026-11-20 21:11:24,212]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 74, 80), ('onset', 4990), ('prefix', 'instrument', 'piano')
+[2026-11-20 21:11:24,276]: [WARNING] [ariautils.tokenizer] Unexpected token sequence: ('piano', 58, 20), ('onset', 2360), ('ensemble', 72, 80)
+[2026-11-20 21:11:24,276]: [WARNING] [ariautils.tokenizer] Tried to decode note message for unexpected instrument: ensemble 
+piece 8: stalled 0.0 s, tries 10/4, wait a [None, None], wait b [None]
+saved listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_boost4.json
+JOBDONE 

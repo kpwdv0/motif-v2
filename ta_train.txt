@@ -1,0 +1,44 @@
+300 normal, 300 fresh eval windows
+{'context_seconds': 10.0, 'target_seconds': 6.0, 'motif_len': 14, 'min_context_seconds': 1.0, 'max_motifs': 3, 'motif_cut_prob': 0.75, 'motif_drop_max': 1.0, 'max_seq_len': 1024, 'transpose_prob': 0.5, 'fresh': True, 'motif_weight': 3.0, 'full_context': True, 'handover': False, 'variations': False, 'cues': False, 'attn': 0.2} 2
+0 variation spots
+epoch 1 step 50: loss 2.3126, attention 4.196, 2.86s/step
+epoch 1 step 100: loss 2.2234, attention 3.542, 3.17s/step
+epoch 1 step 150: loss 2.2390, attention 3.393, 3.15s/step
+epoch 1 step 200: loss 2.2174, attention 3.043, 3.05s/step
+epoch 1 step 250: loss 2.1827, attention 2.735, 2.91s/step
+epoch 1 step 300: loss 2.2096, attention 2.682, 2.81s/step
+epoch 1 step 350: loss 2.2418, attention 2.568, 2.80s/step
+epoch 1 step 400: loss 2.1113, attention 2.665, 2.90s/step
+epoch 1 step 450: loss 2.1604, attention 2.594, 2.89s/step
+epoch 1 step 500: loss 2.1818, attention 2.690, 2.89s/step
+epoch 1 step 550: loss 2.1994, attention 2.751, 2.94s/step
+epoch 1 step 600: loss 2.1439, attention 2.657, 2.92s/step
+epoch 1 step 650: loss 2.1659, attention 2.575, 2.96s/step
+epoch 1 step 700: loss 2.1825, attention 2.658, 2.98s/step
+epoch 1 step 750: loss 2.1356, attention 2.557, 2.95s/step
+epoch 1 step 800: loss 2.0881, attention 2.552, 2.97s/step
+epoch 1 step 850: loss 2.0790, attention 2.665, 3.01s/step
+epoch 1 step 900: loss 2.0927, attention 2.637, 3.06s/step
+epoch 1: motifs 2.0793, none 2.1955, wrong 2.2414, shifted 2.1063
+saved checkpoint_mixedattn.pt
+epoch 2 step 50: loss 2.0224, attention 2.526, 3.31s/step
+epoch 2 step 100: loss 2.0223, attention 2.519, 3.10s/step
+epoch 2 step 150: loss 2.0253, attention 2.467, 3.00s/step
+epoch 2 step 200: loss 2.0434, attention 2.447, 2.88s/step
+epoch 2 step 250: loss 1.9898, attention 2.568, 2.82s/step
+epoch 2 step 300: loss 2.0033, attention 2.555, 2.85s/step
+epoch 2 step 350: loss 1.9737, attention 2.516, 2.92s/step
+epoch 2 step 400: loss 2.0002, attention 2.467, 2.87s/step
+epoch 2 step 450: loss 2.0139, attention 2.464, 2.81s/step
+epoch 2 step 500: loss 1.9616, attention 2.386, 2.86s/step
+epoch 2 step 550: loss 2.0215, attention 2.427, 2.87s/step
+epoch 2 step 600: loss 1.9684, attention 2.413, 2.89s/step
+epoch 2 step 650: loss 1.9276, attention 2.336, 2.98s/step
+epoch 2 step 700: loss 1.9319, attention 2.466, 2.97s/step
+epoch 2 step 750: loss 1.9486, attention 2.482, 2.96s/step
+epoch 2 step 800: loss 1.9671, attention 2.452, 2.98s/step
+epoch 2 step 850: loss 1.9368, attention 2.454, 2.96s/step
+epoch 2 step 900: loss 1.9459, attention 2.414, 2.95s/step
+epoch 2: motifs 2.0345, none 2.1519, wrong 2.2048, shifted 2.0554
+saved checkpoint_mixedattn.pt
+JOBDONE 
