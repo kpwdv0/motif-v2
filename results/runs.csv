@@ -1,0 +1,14 @@
+started,stage,name,command,commit,folder,exit,consistency,diversity,b_in_8s,motif_per_min,notes_per_s,freeze_s,source
+,eval,mixedlen_48x120,eval.live_generate checkpoint_mixedlen.pt 48 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n48,,archive/runlogs/nt_m48_120.txt,0,0.48,3.368,23/48,,6.25,,results sheet
+,eval,dpo_hit4_48x120,eval.live_generate checkpoint_dpo_hit4.pt 48 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n48,,archive/runlogs/h_l48_120.txt,0,0.634,2.476,22/48,,5.07,,results sheet
+,grpo,grpo_run1,training.grpo checkpoint_mixedlen.pt checkpoint_grpo.pt <tries> 2 1 1,,archive/runlogs/g_train.txt,0,,,,,,,
+,eval,grpo_run1_48x120,eval.live_generate checkpoint_grpo.pt 48 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n48,,archive/runlogs/g_l48_120.txt,0,,,,,4.24,,results sheet
+,grpo,grpo2,training.grpo checkpoint_mixedlen.pt checkpoint_grpo2.pt <tries> 4 1 1,,archive/runlogs/g2_train.txt,0,,,,,,,
+,eval,grpo2_48x120,eval.live_generate checkpoint_grpo2.pt 48 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n48,,archive/runlogs/g2_l48_120.txt,0,0.553,3.117,25/48,,7.36,,"results sheet, results/continuity_live_grpo2_120.json"
+,sft,mixed30,training.sft train mixed30 fresh full long exact weight3 transpose secs3 ctx30,,results/runs/t30_train.txt,0,,,,,,,
+,eval,mixed30_24x120,eval.live_generate checkpoint_mixed30.pt 24 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n24 ctx30,,results/runs/t30_live.txt,0,0.373,4.103,10/24,4.118,8.45,728,"results sheet, results/continuity_live_grpo30.json"
+,tries,grpo_tries_run3,training.make_tries longtries 800 checkpoint_mixed30.pt grpo_tries_run3.pt ctx30,,results/runs/g3_tries.txt,0,,,,,,,
+,grpo,grpo30,training.grpo checkpoint_mixed30.pt checkpoint_grpo30.pt grpo_tries_run3.pt 4 1 1 ctx30,,archive/runlogs/g3_train.txt,0,,,,,,,
+,eval,grpo30_24x120,eval.live_generate checkpoint_grpo30.pt 24 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n24 ctx30,,archive/runlogs/g3_l120.txt,0,0.588,2.451,6/24,1.912,5.35,2,"results sheet, results/continuity_live_grpo30.json"
+,grpo,grpo30s,training.grpo checkpoint_mixed30.pt checkpoint_grpo30s.pt grpo_tries_run3.pt 4 3 3 ctx30,,results/runs/g3s_train.txt,0,,,,,,,
+,eval,grpo30s_24x120,eval.live_generate checkpoint_grpo30s.pt 24 4 full long exact fitkey retry kick steady4 dry1 pitch batch secs3 len120 n24 ctx30,,results/runs/g3s_l120.txt,0,0.642,2.431,8/24,3.004,5.86,9,"results sheet, results/continuity_live_grpo30.json"
