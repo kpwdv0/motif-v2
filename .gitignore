@@ -23,3 +23,5 @@ old-tests/
 motif-runs/
 .claude/
 CLAUDE*.md
+.DS_Store
+*.on
