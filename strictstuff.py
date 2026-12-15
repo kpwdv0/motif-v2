@@ -6,9 +6,10 @@ import sys
 
 TOL = 0.3  # each gap can be off by this much (or 80 ms)
 KEEP = 0.6  # a run counts as the motif if this much of it is there
+NEAR = 3  # for loose, how many semitones off a changed note can be
 
 
-def strict(notes, m, transpose=False):
+def strict(notes, m, transpose=False, tol=TOL):
     """best share of the motif's notes found in order, exact pitch, each gap within TOL of the motif's gap"""
     on = sorted((n[0], n[2]) for n in notes)
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
@@ -24,7 +25,7 @@ def strict(notes, m, transpose=False):
         for k, g in enumerate(gaps):
             owed += g
             want = last + owed
-            slack = max(0.08, TOL * owed)
+            slack = max(0.08, tol * owed)
             found = [t for t, p in on if p == m[k + 1][2] + shift and abs(t - want) <= slack]
 
             if found:
@@ -37,9 +38,41 @@ def strict(notes, m, transpose=False):
     return best
 
 
-def find_runs(notes, m, transpose=False, octaves=False):
+def loose(notes, m):
+    """like strict in any key but a note also counts if it goes the same way (up / down) as the motif,
+    so a variation with some notes changed (by up to NEAR) still scores. returns (share that goes the right way, share that's exact)"""
+    on = sorted((n[0], n[2]) for n in notes)
+    gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
+    sign = lambda x: (x > 0) - (x < 0)
+    best = (0, 0)
+
+    for t0, p0 in on:
+        shift = p0 - m[0][2]
+        hit, same, last, prev, lastk, owed = 1, 1, t0, p0, 0, 0.0
+        for k, g in enumerate(gaps):
+            owed += g
+            want = last + owed
+            slack = max(0.08, TOL * owed)
+            want_p = m[k + 1][2] + shift
+            found = [(t, p) for t, p in on if abs(t - want) <= slack and abs(p - want_p) <= NEAR
+                     and sign(p - prev) == sign(m[k + 1][2] - m[lastk][2])]
+
+            if found:
+                # closest to the note the motif would have played
+                t, p = min(found, key=lambda x: (abs(x[1] - want_p), abs(x[0] - want)))
+                hit += 1
+                same += p == want_p
+                last, prev, lastk = t, p, k + 1
+                owed = 0.0
+
+        best = max(best, (hit / len(m), same / len(m)))
+
+    return best
+
+
+def find_runs(notes, m, transpose=False, octaves=False, tol=TOL, keep=KEEP):
     """every place the motif shows up (same pitches, similar gaps), as lists of note indexes.
-    transpose = in any key, octaves = only whole octaves up or down"""
+    transpose = in any key, octaves = only whole octaves up or down, tol and keep are for a stricter check"""
     order = sorted(range(len(notes)), key=lambda i: notes[i][0])
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
     runs = []
@@ -56,7 +89,7 @@ def find_runs(notes, m, transpose=False, octaves=False):
         for k, g in enumerate(gaps):
             owed += g
             want = last + owed
-            slack = max(0.08, TOL * owed)
+            slack = max(0.08, tol * owed)
             found = [i for i in order if notes[i][2] == m[k + 1][2] + shift and abs(notes[i][0] - want) <= slack]
 
             if found:
@@ -65,7 +98,7 @@ def find_runs(notes, m, transpose=False, octaves=False):
                 last = notes[best][0]
                 owed = 0.0
 
-        if len(run) >= KEEP * len(m):
+        if len(run) >= keep * len(m):
             runs.append(run)
 
     # longest runs first, and no note gets used twice
