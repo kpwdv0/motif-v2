@@ -7,9 +7,7 @@ from collections import Counter
 
 import pretty_midi
 import torch
-import torch.utils.checkpoint
 import torch.nn.functional as F
-from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
 from eval.score_continuity import to_midi
@@ -201,7 +199,7 @@ def long_total(p, hw, cw, dw, real):
     return hw * p["hit"] + cw * min(p["cons"], real["cons"]) / real["cons"] - dw * max(p["div"] - real["div"], 0.0) - p["again"] - p["dense"]
 
 
-def make_long_tries(n, ckpt):
+def make_long_tries(n, ckpt, out="dpo_longtries.pt"):
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     model = load_model(ckpt).to(torch.bfloat16).eval()
     metric = ContinuityMetric.from_checkpoint(device="cuda")
@@ -252,34 +250,9 @@ def make_long_tries(n, ckpt):
             ok = [p for w in wins[-25:] for p, _ in w["tries"] if not p["few"]]
             print(f"{tried} windows, {len(ok)}/{25 * TRIES} tries long enough, consistency {sum(p['cons'] for p in ok) / max(len(ok), 1):.3f}, "
                   f"diversity {sum(p['div'] for p in ok) / max(len(ok), 1):.3f}, hit {sum(p['hit'] for p in ok) / max(len(ok), 1):.2f}, {(time.time() - start) / tried:.1f}s/window", flush=True)
-            torch.save(wins, "dpo_longtries.pt")
-    torch.save(wins, "dpo_longtries.pt")
+            torch.save(wins, out)
+    torch.save(wins, out)
     print(f"saved {len(wins)} windows", flush=True)
-
-
-def make_long_pairs(hw, cw, dw):
-    wins = torch.load("dpo_longtries.pt", weights_only=False)
-    reals = [w["real"] for w in wins if w["real"]]
-    real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")}
-    print(f"real music over {len(reals)} windows: consistency {real['cons']:.3f}, diversity {real['div']:.3f}", flush=True)
-    pairs = []
-    for w in wins:
-        tries = sorted(w["tries"], key=lambda x: long_total(x[0], hw, cw, dw, real))
-        if long_total(tries[-1][0], hw, cw, dw, real) - long_total(tries[0][0], hw, cw, dw, real) >= MIN_GAP:
-            pairs.append({"prefix": w["prefix"], "chosen": tries[-1][1], "rejected": tries[0][1]})
-    torch.save(pairs, "dpo_pairs.pt")
-    print(f"hit x{hw:g}, consistency x{cw:g}, diversity x{dw:g}: saved {len(pairs)} pairs", flush=True)
-
-
-def make_pairs(hw, fw):
-    pairs = []
-    for w in torch.load("dpo_tries.pt", weights_only=False):
-        tries = sorted(w["tries"], key=lambda x: total(x[0], hw, fw))
-        if total(tries[-1][0], hw, fw) - total(tries[0][0], hw, fw) >= MIN_GAP:
-            pairs.append({"prefix": w["prefix"], "chosen": [{"context": w["context"], "target": torch.tensor(tries[-1][1])}],
-                          "rejected": [{"context": w["context"], "target": torch.tensor(tries[0][1])}]})
-    torch.save(pairs, "dpo_pairs.pt")
-    print(f"hit x{hw:g}, fit x{fw:g}: saved {len(pairs)} pairs", flush=True)
 
 
 def logps(model, batch):
@@ -303,103 +276,10 @@ def try_logp(model, prefix, chunks, w=None):
     return res
 
 
-def train(ckpt, out, lr=1e-6):
-    pairs = torch.load("dpo_pairs.pt")
-    rng = random.Random(0)
-    rng.shuffle(pairs)
-    held, pairs = pairs[:int(len(pairs) * HOLD)], pairs[int(len(pairs) * HOLD):]
-    model = load_model(ckpt).train()
-    ref = load_model(ckpt).to(torch.bfloat16).eval()
-    for p in ref.parameters():
-        p.requires_grad = False
-    params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(params, lr=lr)
-    scheduler = CosineAnnealingLR(optimizer, T_max=len(pairs))
-
-    def margin(p):
-        lp = {k: try_logp(model, p["prefix"], p[k]) - try_logp(ref, p["prefix"], p[k]) for k in ("chosen", "rejected")}
-        return BETA * (lp["chosen"] - lp["rejected"])
-
-    def check():
-        right = [margin(p) > 0 for p in held]
-        return sum(right) / max(len(right), 1)
-
-    # one pass only, a second one just memorized the pairs
-    print(f"{len(pairs)} train pairs, {len(held)} held out, held out chosen ahead {check():.2f} before", flush=True)
-    losses, right, start = [], [], time.time()
-    for i, p in enumerate(pairs):
-        # a long try doesn't fit in one pass, so get the margin first, then push each chunk by the dpo loss's slope at that margin
-        m = torch.tensor(margin(p))
-        loss = -F.logsigmoid(m)
-        w = BETA * torch.sigmoid(-m).item()
-        optimizer.zero_grad()
-        try_logp(model, p["prefix"], p["chosen"], -w)
-        try_logp(model, p["prefix"], p["rejected"], w)
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
-        optimizer.step()
-        scheduler.step()
-
-        losses.append(loss.item())
-        right.append(m.item() > 0)
-        if (i + 1) % 50 == 0:
-            print(f"step {i + 1}: loss {sum(losses[-50:]) / 50:.4f}, chosen ahead {sum(right[-50:]) / 50:.2f}, {(time.time() - start) / (i + 1):.2f}s/step", flush=True)
-        if (i + 1) % 200 == 0:
-            print(f"held out chosen ahead {check():.2f}", flush=True)
-
-    print(f"held out chosen ahead {check():.2f} after", flush=True)
-    torch.save(model.state_dict(), out)
-    print(f"saved {out}", flush=True)
-
-
-def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
-    wins = torch.load("dpo_longtries.pt", weights_only=False)
-    reals = [w["real"] for w in wins if w["real"]]
-    real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")}
-    random.Random(0).shuffle(wins)
-    model = load_model(ckpt).train()
-    if CTX:
-        # same as trainingtokens, 30 s chunks only fit with each layer checkpointed and no kv cache
-        for layer in model.model.encode_layers:
-            layer.forward = lambda *a, f=layer.forward, **k: torch.utils.checkpoint.checkpoint(f, *a, use_reentrant=False, **k)
-        model.config.use_cache = False
-    params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(params, lr=lr)
-    scheduler = CosineAnnealingLR(optimizer, T_max=len(wins))
-
-    # each try is scored against the other 3 from the same window, so all 4 get used, not just best and worst
-    used, start = 0, time.time()
-    for i, w in enumerate(wins):
-        r = [long_total(p, hw, cw, dw, real) for p, _ in w["tries"]]
-        mean = sum(r) / len(r)
-        std = (sum((x - mean) ** 2 for x in r) / len(r)) ** 0.5
-        if std < 0.1:
-            continue
-        optimizer.zero_grad()
-        for (_, c), x in zip(w["tries"], r):
-            n = sum(len(ch["target"]) for ch in c)
-            try_logp(model, w["prefix"], c, -(x - mean) / std / n)
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
-        optimizer.step()
-        scheduler.step()
-        used += 1
-        if used % 50 == 0:
-            print(f"{i + 1} windows, {used} used, {(time.time() - start) / used:.2f}s/step", flush=True)
-
-    print(f"used {used} of {len(wins)} windows", flush=True)
-    torch.save(model.state_dict(), out)
-    print(f"saved {out}", flush=True)
-
-
 if __name__ == "__main__":
-    if sys.argv[1] == "grpo":
-        grpo(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6]))
-    elif sys.argv[1] == "tries":
-        make_tries(int(sys.argv[2]), sys.argv[3])
-    elif sys.argv[1] == "pairs":
-        make_pairs(float(sys.argv[2]), float(sys.argv[3]))
-    elif sys.argv[1] == "longtries":
-        make_long_tries(int(sys.argv[2]), sys.argv[3])
-    elif sys.argv[1] == "longpairs":
-        make_long_pairs(float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]))
+    # python -m training.make_tries longtries <n windows> <checkpoint> <out.pt> [ctx30]
+    # python -m training.make_tries tries <n windows> <checkpoint>
+    if sys.argv[1] == "longtries":
+        make_long_tries(int(sys.argv[2]), sys.argv[3], sys.argv[4])
     else:
-        train(sys.argv[2], sys.argv[3])
+        make_tries(int(sys.argv[2]), sys.argv[3])
