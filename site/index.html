@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>motif piano</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="vendor/Tone.js"></script>
 <style>
 :root { --ink: #1b1a1c; --paper: #fdfcfb; --line: #cfcacd; --faint: #f1edef; --pink: #c2477a; --pinkbg: #f7e3ec; --grey: #77707a; }
 * { box-sizing: border-box; }
@@ -137,7 +137,7 @@ const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).
 const urls = { A0: "A0.mp3", C8: "C8.mp3" }
 for (let o = 1; o <= 7; o++)
   for (const [n, f] of [["C", "C"], ["D#", "Ds"], ["F#", "Fs"], ["A", "A"]]) urls[n + o] = f + o + ".mp3"
-const piano = new Tone.Sampler({ urls, baseUrl: "https://tonejs.github.io/audio/salamander/", release: 1 }).toDestination()
+const piano = new Tone.Sampler({ urls, baseUrl: "vendor/salamander/", release: 1 }).toDestination()
 let loaded = false
 Tone.loaded().then(() => { loaded = true; say("ready. type your code, then start") })
 

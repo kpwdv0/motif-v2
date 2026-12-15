@@ -112,6 +112,13 @@ class H(BaseHTTPRequestHandler):
                 s["play"] = s["played"] = float(q.get("play", 0))
                 s["seen"] = time.time()
             return self.reply({"on": s["on"], "ready": s.get("ready", 0), "notes": s.get("notes", [])[int(q.get("since", 0)):]})
+        if u.path.startswith("/vendor/"):
+            # tone.js and the piano samples, served from here so the page never loads anything from other sites
+            root = os.path.join(HERE, "site", "vendor")
+            f = os.path.normpath(os.path.join(root, u.path[len("/vendor/"):]))
+            if f.startswith(root + os.sep) and os.path.isfile(f):
+                with open(f, "rb") as x:
+                    return self.reply(x.read(), kind="audio/mpeg" if f.endswith(".mp3") else "text/javascript")
         self.reply({"error": "not found"}, 404)
 
     def do_POST(self):

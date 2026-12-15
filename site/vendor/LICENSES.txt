@@ -1,0 +1,7 @@
+Tone.js 14.8.49
+https://github.com/Tonejs/Tone.js
+MIT License, Copyright (c) 2014-2025 Yotam Mann
+
+salamander/*.mp3
+Salamander Grand Piano V2 by Alexander Holm, mp3 versions from https://github.com/Tonejs/audio
+CC BY 3.0, http://creativecommons.org/licenses/by/3.0/
