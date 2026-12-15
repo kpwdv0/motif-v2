@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "MotifSteer: Steering Symbolic Piano Generation with User-Chosen Motifs"
+authors:
+  - family-names: Widha
+    given-names: Kira
+license: MIT
+repository-code: "https://github.com/kpwdv0/motif-v2"
+version: 0.1.0
+date-released: 2026-12-15
