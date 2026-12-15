@@ -61,6 +61,7 @@ new = not os.path.exists("results/runs.csv")
 with open("results/runs.csv", "a", newline="") as f:
     w = csv.writer(f)
     if new:
-        w.writerow(["started", "stage", "name", "command", "commit", "folder", "exit"])
-    w.writerow([stamp, stage, cfg["name"], " ".join(cmds[0][2:]), commit + ("-dirty" if dirty else ""), out, code])
+        w.writerow(["started", "stage", "name", "command", "commit", "folder", "exit", "consistency", "diversity", "b_in_8s", "motif_per_min", "notes_per_s", "freeze_s", "source"])
+    # the score columns get filled in by hand from the log for now
+    w.writerow([stamp, stage, cfg["name"], " ".join(cmds[0][2:]), commit + ("-dirty" if dirty else ""), out, code] + [""] * 7)
 sys.exit(code)
