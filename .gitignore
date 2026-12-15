@@ -21,3 +21,5 @@ cuework/
 bak-*/
 old-tests/
 motif-runs/
+.DS_Store
+*.on
