@@ -2,6 +2,7 @@ import csv
 import os
 import pickle
 import random
+import sys
 import tempfile
 import time
 
@@ -23,6 +24,9 @@ IGNORE = -100
 PAD_ID = 2
 MOTIF_LEN = 7
 
+MODEL = "loubb/aria-medium-base"
+REV = "5a1ef36c5007ee10fbe57d61d96725a7244bd2b2"
+
 CFG = {
     "context_seconds": 10.0,
     "target_seconds": 2.0,
@@ -37,7 +41,17 @@ CFG = {
     "motif_weight": 1.0,  # extra loss weight on the target tokens that play a prefix motif
     "full_context": False,  # context is all of the piano, not just the melody
     "handover": False,  # prefix motifs go in the order they get played, and some cuts have one motif then another
+    "variations": False,  # half the cuts go where a motif comes back changed, the prefix still gets the original
+    "cues": False,  # a cue token right before every spot a prefix motif starts, so live the user can say when
+    "attn": 0.0,  # weight on the loss that makes some heads look at the prefix note a motif note copies
 }
+
+# which heads the attention loss trains, only a few in the last two layers
+ATTN_LAYERS = (14, 15)
+ATTN_HEADS = [0, 1, 2, 3]
+
+# aria never sees these in piano music, so they're free to mean "play prefix motif k now"
+CUES = [("prefix", "instrument", "brass"), ("prefix", "instrument", "reed"), ("prefix", "instrument", "pipe")]
 
 
 def notes_to_ids(notes, tokenizer, add_eos=False):
@@ -86,9 +100,11 @@ def load_pieces(maestro_root, csv_path, split, cache_path=None, max_pieces=None)
 
         pieces.append({"key": row["midi_filename"], "raw": raw, "melody": melody, "motifs": motifs})
 
+    # written under another name first so a second run waiting on the file never reads half of it
     if cache_path and not max_pieces:
-        with open(cache_path, "wb") as f:
+        with open(cache_path + ".tmp", "wb") as f:
             pickle.dump(pieces, f)
+        os.replace(cache_path + ".tmp", cache_path)
 
     return pieces
 
@@ -110,12 +126,14 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     if lo >= hi:
         return None
 
-    spots = [p for ps in motifs.values() for p in ps if p + cfg["motif_len"] <= len(melody)]
+    lens = piece.get("lens", {})
+    ln = lambda k: lens.get(k, cfg["motif_len"])
+    spots = [p for k, ps in motifs.items() for p in ps if p + ln(k) <= len(melody)]
 
     # fresh = the spot has to be the first time the pattern shows up in the last context_seconds
     if cfg["fresh"]:
-        spots = [p for ps in motifs.values() for p in ps
-                 if p + cfg["motif_len"] <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
+        spots = [p for k, ps in motifs.items() for p in ps
+                 if p + ln(k) <= len(melody) and not in_context(ps, times, times[p] - 0.01, cfg)]
 
     # handover = half the time pick a spot where a different motif starts within a few seconds after this one
     if spots and cfg["handover"] and rng.random() < 0.5:
@@ -123,6 +141,13 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         pairs = [p for p in spots if any(owner.get(q) != owner[p] and 1.0 < times[q] - times[p] < cfg["target_seconds"] - 1.5
                                          for q in spots)]
         spots = pairs or spots
+
+    # variations = the music plays a changed version of the motif, so the model learns to vary it instead of copying
+    varied = piece.get("variations", {}) if cfg["variations"] else {}
+    if varied and rng.random() < 0.5:
+        vspots = [i for k, vs in varied.items() for i, _ in vs
+                  if i + cfg["motif_len"] <= len(melody) and not (cfg["fresh"] and in_context(motifs[k], times, times[i] - 0.01, cfg))]
+        spots = vspots or spots
 
     cut = None
     if spots and (need_motifs or rng.random() < cfg["motif_cut_prob"]):
@@ -138,19 +163,30 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     if len(context) < 2 or len(target) < 2:
         return None
 
+    # each one is (what goes in the prefix, what the music actually plays), the same unless it's a variation
     cands = []
-    for ps in motifs.values():
+    for key, ps in motifs.items():
         if cfg["fresh"] and in_context(ps, times, cut, cfg):
             continue
+        L = ln(key)
+        inside = lambda p: p + L <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]
 
-        for p in ps:
-            if p + cfg["motif_len"] <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]:
-                cands.append(melody[p:p + cfg["motif_len"]])
-                break
+        # every spot it starts in the window, for cues
+        seen = [p for p in ps + [i for i, _ in varied.get(key, [])] if p + L <= len(melody) and cut - cfg["context_seconds"] <= times[p] < cut + cfg["target_seconds"]]
+        starts = [(melody[p][2], times[p]) for p in seen]
+
+        exact = [p for p in ps if inside(p)]
+        if exact:
+            cands.append((melody[exact[0]:exact[0] + L], melody[exact[0]:exact[0] + L], starts))
+            continue
+
+        changed = [i for i, _ in varied.get(key, []) if inside(i)]
+        if changed:
+            cands.append((melody[ps[0]:ps[0] + L], melody[changed[0]:changed[0] + L], starts))
 
     # handover keeps them in the order they get played, so the prefix says what comes first
     if cfg["handover"]:
-        cands.sort(key=lambda m: m[0][0])
+        cands.sort(key=lambda c: c[1][0][0])
     else:
         rng.shuffle(cands)
     cands = cands[:cfg["max_motifs"]]
@@ -161,7 +197,8 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
     if ids is None:
         return None
 
-    return {"context": ids[0], "target": ids[1], "cut": cut, "offset": context[0][0], "context_notes": context, "target_notes": target, "motif_cands": cands}
+    return {"context": ids[0], "target": ids[1], "cut": cut, "offset": context[0][0], "context_notes": context, "target_notes": target,
+            "motif_cands": [c[0] for c in cands], "motif_played": [c[1] for c in cands], "motif_starts": [c[2] for c in cands]}
 
 
 def tokenize_window(context, target, tokenizer):
@@ -176,6 +213,37 @@ def tokenize_window(context, target, tokenizer):
         return None
 
     return torch.tensor(context_ids), torch.tensor(full_ids[len(context_ids):])
+
+
+def add_cues(window, starts, tokenizer):
+    """puts CUES[k] right before the first note of every spot motif k starts, starts = (k, pitch, time)"""
+    ids = torch.cat([window["context"], window["target"]]).tolist()
+    toks = tokenizer._tokenizer.decode(ids)
+    vocab = tokenizer.get_vocab()
+    left = [(k, p, s - window["offset"]) for k, p, s in starts]
+    out = []
+    split = len(ids)
+    base = 0
+
+    for i, t in enumerate(toks):
+        if i == len(window["context"]):
+            split = len(out)
+        if t == "<T>":
+            base += 5.0
+        elif isinstance(t, tuple) and t[0] == "piano" and i + 1 < len(toks) and isinstance(toks[i + 1], tuple) and toks[i + 1][0] == "onset":
+            when = base + toks[i + 1][1] / 1000
+            for x in [x for x in left if x[1] == t[1] and abs(x[2] - when) <= 0.02]:
+                out.append(vocab[CUES[x[0]]])
+                left.remove(x)
+        out.append(ids[i])
+
+    return {**window, "context": torch.tensor(out[:split]), "target": torch.tensor(out[split:])}
+
+
+def cue_free(target, tokenizer):
+    # cues come from the user, so the model never gets trained to make them
+    vocab = tokenizer.get_vocab()
+    return (~torch.isin(target, torch.tensor([vocab[c] for c in CUES]))).float()
 
 
 def with_motifs(window, motif_list, tokenizer):
@@ -199,14 +267,23 @@ def make_train_example(piece, cfg, tokenizer, rng):
 
     # drop some motifs, sometimes all of them, so it still works with none
     drop = rng.uniform(0, cfg["motif_drop_max"])
-    kept = [m for m in window["motif_cands"] if rng.random() >= drop]
+    keep = [k for k in range(len(window["motif_cands"])) if rng.random() >= drop]
+    kept = [window["motif_cands"][k] for k in keep]
+    if cfg["cues"]:
+        window = add_cues(window, [(j, p, t) for j, k in enumerate(keep) for p, t in window["motif_starts"][k]], tokenizer)
 
+    # the extra weight goes on the notes that actually get played, which for a variation aren't the prefix notes
     # the target keeps the piece's key so a moved motif has to get moved back
-    weights = motif_weights(window, kept, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
+    played = [window["motif_played"][k] for k in keep]
+    weights = motif_weights(window, played, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
     kept = [shift_motif(m, rng) if rng.random() < cfg["transpose_prob"] else m for m in kept]
 
     ex = with_motifs(window, kept, tokenizer)
     ex["weights"] = weights
+    if cfg["attn"]:
+        ex["links"] = motif_links(window, played, kept, tokenizer)
+    if cfg["cues"]:
+        ex["weights"] = (weights if weights is not None else 1) * cue_free(window["target"], tokenizer)
     return ex
 
 
@@ -235,14 +312,85 @@ def motif_weights(window, motif_list, tokenizer, weight):
     return res
 
 
+def note_spots(ids, tokenizer):
+    """(pitch, seconds, index of its pitch token) for every note in a token list"""
+    toks = tokenizer._tokenizer.decode(ids)
+    res = []
+    base = 0
+    for i, t in enumerate(toks):
+        if t == "<T>":
+            base += 5.0
+        elif isinstance(t, tuple) and t[0] == "piano" and i + 1 < len(toks) and isinstance(toks[i + 1], tuple) and toks[i + 1][0] == "onset":
+            res.append((t[1], base + toks[i + 1][1] / 1000, i))
+    return res
+
+
+def motif_links(window, played, prefix, tokenizer):
+    """(target token, prefix token) pairs, each played motif note's pitch token and the same note's pitch token in the prefix"""
+    n_ctx = len(window["context"])
+    tgt = [x for x in note_spots(torch.cat([window["context"], window["target"]]).tolist(), tokenizer) if x[2] >= n_ctx]
+    res = []
+    at = 0
+
+    # same order and skipping as with_motifs so the prefix positions line up
+    for m, pm in zip(played, prefix):
+        if len(pm) < 2:
+            continue
+        ids = notes_to_ids(pm, tokenizer, add_eos=True)
+        src = note_spots(ids, tokenizer)
+        # note j of the prefix motif is note j of what gets played, even when it's moved or a variation
+        for (s, e, p), (s2, e2, p2) in zip(m, pm):
+            a = [i for q, w, i in tgt if q == p and abs(w - (s - window["offset"])) <= 0.02]
+            b = [i for q, w, i in src if q == p2 and abs(w - (s2 - pm[0][0])) <= 0.02]
+            if a and b:
+                res.append((a[0] - n_ctx, at + b[0]))
+        at += len(ids)
+
+    return res
+
+
+def grab_qkv(model, layers=ATTN_LAYERS):
+    # sdpa never hands back the attention weights, so keep q and k of a few layers and redo them for the rows the loss needs
+    got = {}
+    for l in layers:
+        def hook(mod, args, out, l=l):
+            if mod.training:
+                got[l] = out
+        model.model.encode_layers[l].mixed_qkv.register_forward_hook(hook)
+    return got
+
+
+def attn_loss(model, got, links, heads=ATTN_HEADS):
+    """-log of the attention the chosen heads put on the copied prefix note, links = (row, query, key)"""
+    rope = sys.modules[type(model.model).__module__].apply_rotary_emb
+    h = model.config.num_attention_heads
+    res = []
+
+    for qkv in got.values():
+        b, s, _ = qkv.shape
+        q, k, _ = qkv.float().chunk(3, -1)
+        cs = model.model.freqs_cis[:s].float()
+        q = rope(q.reshape(b, s, h, -1).contiguous(), cs)[:, :, heads]
+        k = rope(k.reshape(b, s, h, -1).contiguous(), cs)[:, :, heads]
+
+        for r in sorted(set(x[0] for x in links)):
+            qi = torch.tensor([x[1] for x in links if x[0] == r], device=q.device)
+            ki = torch.tensor([x[2] for x in links if x[0] == r], device=q.device)
+            sc = torch.einsum("nhd,shd->nhs", q[r, qi], k[r]) / q.shape[-1] ** 0.5
+            sc = sc.masked_fill(torch.arange(s, device=q.device)[None, None] > qi[:, None, None], float("-inf"))
+            res.append(-sc.log_softmax(-1).gather(-1, ki[:, None, None].expand(-1, len(heads), 1)))
+
+    return torch.cat(res).mean()
+
+
 def foreign_motifs(pieces, skip, n, rng, length=MOTIF_LEN):
     # motifs from some other piece, for the wrong motif check
     others = [p for p in pieces if p is not skip and p["motifs"]]
 
     for _ in range(20):
         piece = rng.choice(others)
-        mel = piece["melody"]
-        res = [mel[ps[0]:ps[0] + length] for ps in piece["motifs"].values() if ps[0] + length <= len(mel)]
+        mel, lens = piece["melody"], piece.get("lens", {})
+        res = [mel[ps[0]:ps[0] + lens.get(k, length)] for k, ps in piece["motifs"].items() if ps[0] + lens.get(k, length) <= len(mel)]
         rng.shuffle(res)
         if res:
             return res[:n]
@@ -255,6 +403,7 @@ def collate(examples, max_seq_len=1024):
     seqs = []
     starts = []
     wts = []
+    links = []
 
     for ex in examples:
         prefix, context, target = ex["prefix"], ex["context"], ex["target"]
@@ -265,6 +414,8 @@ def collate(examples, max_seq_len=1024):
         seq = torch.cat([prefix, context, target])
         start = len(prefix) + len(context)
         if start < len(seq):
+            # the token before a motif note is the one predicting it, so that's where the looking has to happen
+            links += [(len(seqs), start + t - 1, k) for t, k in ex.get("links", []) if start + t < len(seq)]
             seqs.append(seq)
             starts.append(start)
             wts.append(ex.get("weights"))
@@ -285,12 +436,12 @@ def collate(examples, max_seq_len=1024):
         if wts[i] is not None:
             weights[i, start:len(seq)] = wts[i]
 
-    return input_ids, mask, labels, weights
+    return input_ids, mask, labels, weights, links
 
 
 def batch_loss(model, batch):
     device = next(model.parameters()).device
-    input_ids, mask, labels, weights = [t.to(device) for t in batch]
+    input_ids, mask, labels, weights = [t.to(device) for t in batch[:4]]
 
     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
         logits = model(input_ids, attention_mask=mask)[0]
@@ -301,8 +452,9 @@ def batch_loss(model, batch):
     return loss, (labels[:, 1:] != IGNORE).sum().item()
 
 
-def find_exact_motifs(melody, length, tol=0.25):
+def find_exact_motifs(melody, length, tol=0.25, min_seconds=0):
     """repeats with the exact same steps between notes and gaps within tol (or 60 ms) of each other.
+    min_seconds drops motifs that go by faster than that (fast runs, not really tunes).
     returns {key: positions} like find_motifs"""
     pitches = [n[2] for n in melody]
     onsets = [n[0] for n in melody]
@@ -311,6 +463,8 @@ def find_exact_motifs(melody, length, tol=0.25):
     for i in range(len(melody) - length + 1):
         steps = tuple(pitches[i + k + 1] - pitches[i + k] for k in range(length - 1))
         if is_periodic(steps) or len(set(steps)) < 2 or too_samey(steps):
+            continue
+        if onsets[i + length - 1] - onsets[i] < min_seconds:
             continue
         groups.setdefault(steps, []).append(i)
 
@@ -337,13 +491,98 @@ def find_exact_motifs(melody, length, tol=0.25):
     return motifs
 
 
-def relength_motifs(pieces, motif_len, exact=False):
+def find_variations(melody, motifs, length, tol=0.25):
+    """spots where a motif comes back changed instead of exact. returns {motif key: [(position, kind)]}.
+    kinds: notes (rhythm kept, some notes changed), rhythm (notes kept, rhythm changed),
+    longer / shorter (notes kept, everything twice as slow / fast), upside down (every step flipped)"""
+    pitches = [n[2] for n in melody]
+    onsets = [n[0] for n in melody]
+
+    def steps(i):
+        return [pitches[i + k + 1] - pitches[i + k] for k in range(length - 1)]
+
+    def gaps(i):
+        return [onsets[i + k + 1] - onsets[i + k] for k in range(length - 1)]
+
+    def close(x, y):
+        return abs(x - y) <= max(0.06, tol * max(x, y))
+
+    sign = lambda x: (x > 0) - (x < 0)
+    res = {}
+
+    for key, ps in motifs.items():
+        s0, g0 = steps(ps[0]), gaps(ps[0])
+        taken = [range(p, p + length) for p in ps]
+        found = []
+
+        for i in range(len(melody) - length + 1):
+            if any(i in r or i + length - 1 in r for r in taken):
+                continue
+            s, g = steps(i), gaps(i)
+            if too_samey(s):
+                continue
+
+            same_steps = sum(a == b for a, b in zip(s, s0)) / len(s0)
+            same_contour = sum(sign(a) == sign(b) for a, b in zip(s, s0)) / len(s0)
+            same_rhythm = sum(close(a, b) for a, b in zip(g, g0)) / len(g0)
+            # changes only at the very start or end are usually just a different pickup note, not a variation
+            changed = [k for k in range(len(s)) if s[k] != s0[k]]
+            middle = len(changed) >= 2 and any(2 <= k < len(s) - 2 for k in changed)
+
+            kind = None
+            if s == [-x for x in s0]:
+                kind = "upside down"
+            elif s == s0 and all(close(a, 2 * b) for a, b in zip(g, g0)):
+                kind = "longer"
+            elif s == s0 and all(close(a, b / 2) for a, b in zip(g, g0)):
+                kind = "shorter"
+            elif s == s0 and same_rhythm < 0.7:
+                kind = "rhythm"
+            elif middle and same_steps >= 0.5 and same_contour >= 0.75 and same_rhythm >= 0.7:
+                kind = "notes"
+
+            if kind:
+                found.append((i, kind))
+                taken.append(range(i, i + length))
+
+        if found:
+            res[key] = found
+
+    return res
+
+
+def find_timed_motifs(melody, seconds, spread=1.0, max_span=24):
+    """exact motifs with any number of notes that last about seconds (give or take spread) and fit in two octaves.
+    returns ({key: positions}, {key: note count}), where they overlap the longer one wins"""
+    motifs, lens = {}, {}
+    taken = set()
+    for n in range(24, 3, -1):
+        for key, ps in find_exact_motifs(melody, n).items():
+            m = melody[ps[0]:ps[0] + n]
+            if abs(m[-1][1] - m[0][0] - seconds) > spread or max(x[2] for x in m) - min(x[2] for x in m) > max_span:
+                continue
+            if all(p in taken for p in ps):
+                continue
+            motifs[key], lens[key] = ps, n
+            for p in ps:
+                taken.update(range(p, p + n))
+    return motifs, lens
+
+
+def relength_motifs(pieces, motif_len, exact=False, variations=False, min_seconds=0, seconds=0):
     # the cache has 7 note motifs, this finds them again at another length
+    # seconds = mixed lengths instead, every motif lasts about that long whatever its note count
     for piece in pieces:
-        if exact:
-            piece["motifs"] = find_exact_motifs(piece["melody"], motif_len)
+        if seconds:
+            piece["motifs"], piece["lens"] = find_timed_motifs(piece["melody"], seconds)
+        elif exact:
+            piece["motifs"] = find_exact_motifs(piece["melody"], motif_len, min_seconds=min_seconds)
         else:
             piece["motifs"] = find_motifs(piece["melody"], window_size=motif_len - 1)
+
+        # slow, takes a while on the train split
+        if variations:
+            piece["variations"] = find_variations(piece["melody"], piece["motifs"], motif_len)
 
 
 def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
@@ -359,6 +598,8 @@ def make_eval_windows(pieces, cfg, tokenizer, n=400, seed=123):
         if w is None:
             continue
 
+        if cfg["cues"]:
+            w = add_cues(w, [(k, p, t) for k, ss in enumerate(w["motif_starts"]) for p, t in ss], tokenizer)
         w["wrong"] = foreign_motifs(pieces, piece, len(w["motif_cands"]), rng, cfg["motif_len"])
         w["shifted"] = [shift_motif(m, rng) for m in w["motif_cands"]]
         windows.append(w)
@@ -380,6 +621,9 @@ def eval_token_model(model, tokenizer, windows, cfg, batch_size=4):
             chunk = windows[i:i + batch_size]
             pick = {"motifs": "motif_cands", "wrong": "wrong", "shifted": "shifted"}
             exs = [with_motifs(w, w[pick[cond]] if cond in pick else [], tokenizer) for w in chunk]
+            if cfg["cues"]:
+                for ex in exs:
+                    ex["weights"] = cue_free(ex["target"], tokenizer)
 
             batch = collate(exs, cfg["max_seq_len"])
             if batch is None:
@@ -402,6 +646,7 @@ def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimiz
     steps_per_epoch = len(train_pieces) * examples_per_piece // batch_size
     scheduler = CosineAnnealingLR(optimizer, T_max=steps_per_epoch * num_epochs)
     params = [p for p in model.parameters() if p.requires_grad]
+    got = grab_qkv(model) if cfg["attn"] else None
 
     best = float("inf")
     history = []
@@ -414,6 +659,7 @@ def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimiz
         model.train()
         pending = []
         losses = []
+        looks = []
         start = time.time()
 
         for piece in jobs:
@@ -432,14 +678,20 @@ def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimiz
 
             optimizer.zero_grad()
             loss, n = batch_loss(model, batch)
-            (loss / max(n, 1)).backward()
+            total = loss / max(n, 1)
+            if got is not None and batch[4]:
+                look = attn_loss(model, got, batch[4])
+                total = total + cfg["attn"] * look
+                looks.append(look.item())
+            total.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             optimizer.step()
             scheduler.step()
 
             losses.append(loss.item() / max(n, 1))
             if len(losses) % 50 == 0:
-                print(f"epoch {epoch} step {len(losses)}: loss {sum(losses[-50:]) / 50:.4f}, {(time.time() - start) / len(losses):.2f}s/step", flush=True)
+                look = f", attention {sum(looks[-50:]) / max(len(looks[-50:]), 1):.3f}" if got is not None else ""
+                print(f"epoch {epoch} step {len(losses)}: loss {sum(losses[-50:]) / 50:.4f}{look}, {(time.time() - start) / len(losses):.2f}s/step", flush=True)
 
         val = eval_token_model(model, tokenizer, eval_windows, cfg)
         val["epoch"] = epoch
@@ -455,7 +707,6 @@ def train_token_model(model, tokenizer, train_pieces, eval_windows, cfg, optimiz
     return history
 
 
-@torch.no_grad()
 def pick(logits, temperature, min_p):
     # min_p drops tokens way less likely than the best one, guidance can make weird ones too likely
     probs = F.softmax(logits / temperature, dim=-1)
@@ -464,6 +715,7 @@ def pick(logits, temperature, min_p):
     return torch.multinomial(probs, 1)
 
 
+@torch.no_grad()
 def generate_chunk(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60, min_p=0.0):
     # keep the context the same length as in training
     end = melody[-1][0]
@@ -531,19 +783,89 @@ def generate_guided(model, tokenizer, melody, motif_list, cfg, max_new_tokens=60
     return res
 
 
-@torch.no_grad()
 def is_pair(m):
     # a list of motifs that go in one prefix together, instead of one motif
     return isinstance(m[0][0], (list, tuple))
 
 
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None):
+def pitch_tokens(tokenizer):
+    # token id -> pitch for every note token, any velocity
+    return {i: k[1] for k, i in tokenizer.get_vocab().items() if isinstance(k, tuple) and k[0] == "piano"}
+
+
+def dry_penalty(seq, mult, k_min=3, look=400):
+    """copy penalty: if the last k pitches showed up before, the pitch that came next there gets mult * 1.75 ** (k - k_min) taken off"""
+    pen = {}
+    n = len(seq)
+    for j in range(max(1, n - look), n):
+        # how many pitches before j match the end of seq
+        k = 0
+        while k < j and k < 20 and seq[j - 1 - k] == seq[n - 1 - k]:
+            k += 1
+        if k >= k_min:
+            pen[seq[j]] = max(pen.get(seq[j], 0), mult * 1.75 ** (k - k_min))
+    return pen
+
+
+def beat_grid(notes):
+    """(step, phase) in seconds from the onsets of the last 8 s, None if there isn't a clear beat (rubato bits get left alone)"""
+    t0 = notes[0][0]
+    on = sorted(set(round(n[0] - t0, 2) for n in notes if n[0] > notes[-1][0] - 8))
+    if len(on) < 8:
+        return None
+
+    x = torch.zeros(int(on[-1] * 100) + 1)
+    x[[int(t * 100) for t in on]] = 1
+    x = F.conv1d(x.view(1, 1, -1), torch.ones(1, 1, 5) / 5, padding=2).view(-1)
+    x = x - x.mean()
+    ac = F.conv1d(x.view(1, 1, -1), x.view(1, 1, -1), padding=len(x) - 1).view(-1)[len(x) - 1:]
+    if len(ac) < 120 or ac[0] <= 0:
+        return None
+    ac = ac / ac[0]
+    k = int(ac[25:120].argmax()) + 25
+    if ac[k] < 0.3:
+        return None
+
+    # grid on half beats, lined up with where the onsets actually land
+    step = k / 200
+    ang = torch.tensor(on) * 2 * torch.pi / step
+    phase = float(torch.atan2(ang.sin().mean(), ang.cos().mean())) * step / (2 * torch.pi)
+    return step, phase
+
+
+def boosted(model, x, cache, n, b):
+    """forward where every attention score on the first n tokens (the motif prefix) gets b added, so it looks at the motif more"""
+    if not (n and b):
+        return model(x, past_key_values=cache, use_cache=True, return_dict=True)
+
+    def hook(mod, args):
+        mask = torch.zeros(args[1].shape, dtype=args[0].dtype, device=args[0].device).masked_fill(~args[1], float("-inf"))
+        mask[..., :n] += b
+        return (args[0], mask) + args[2:]
+
+    hooks = [layer.register_forward_pre_hook(hook) for layer in model.model.encode_layers]
+    try:
+        return model(x, past_key_values=cache, use_cache=True, return_dict=True)
+    finally:
+        for h in hooks:
+            h.remove()
+
+
+@torch.no_grad()
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
-    g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria)"""
+    g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria).
+    dry = copy penalty on pitches (see dry_penalty), 0 is off.
+    far = the music comes from a run with no motif that looks back this many seconds, the motif parts only add their push on top
+    (with that motif - none, both 10 s), so it doesn't start over every chunk. far_model = the model for that run.
+    pitch_only = the motif only picks which notes, when they come and how many is left to the part with no motif,
+    except right after a note from the motif, then its onset and dur get the full push so the motif keeps its rhythm.
+    steady = onsets off the beat of the last 8 s lose up to this much, so the tempo doesn't drift.
+    n = this many tries side by side in one batch, gives back a list of them instead of one.
+    boost = added to the attention scores on the motif prefix in the runs that push toward a motif (see boosted), 0 is off"""
+    # no early return when every g is 0, hf generate would sample with its own top k and the chunks wouldn't match
     parts = [(m, g) for m, g in parts if g != 0]
-    if not parts:
-        return generate_chunk(none_model or model, tokenizer, melody, [], cfg, max_new_tokens, min_p)
 
     end = melody[-1][0]
     context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
@@ -552,23 +874,115 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
 
     # one run with no motif and one per motif, each with its own cache
     model.eval()
-    inputs = [window["context"]] + [torch.cat([with_motifs(window, m if is_pair(m) else [m], tokenizer)["prefix"], window["context"]]) for m, g in parts]
+    pre = [with_motifs(window, m if is_pair(m) else [m], tokenizer)["prefix"] for m, g in parts]
+    inputs = [window["context"]] + [torch.cat([p, window["context"]]) for p in pre]
     models = [none_model or model] + [model] * len(parts)
+    lens = [0] + [len(p) if g > 0 else 0 for p, (m, g) in zip(pre, parts)]
+    if far:
+        inputs.append(torch.tensor(notes_to_ids([n for n in melody if n[0] > end - far], tokenizer)))
+        models.append(far_model or model)
+        lens.append(0)
     caches = [DynamicCache() for _ in inputs]
-    outs = [mod(x.unsqueeze(0).to(device), past_key_values=c, use_cache=True, return_dict=True) for mod, x, c in zip(models, inputs, caches)]
-    res = []
+    outs = [boosted(mod, x.unsqueeze(0).repeat(n, 1).to(device), c, k, boost) for mod, x, c, k in zip(models, inputs, caches, lens)]
+    res = [[] for _ in range(n)]
+    done = [False] * n
+
+    if pitch_only:
+        is_note = torch.zeros(outs[0].logits.shape[-1], dtype=torch.bool, device=device)
+        pitch_of = pitch_tokens(tokenizer)
+        is_note[[i for i in pitch_of if i < len(is_note)]] = True
+
+        # pitches the motifs being pushed play (an octave off counts too)
+        mine = {n[2] + o for m, g in parts if g > 0 for x in (m if is_pair(m) else [m]) for n in x for o in [-12, 0, 12]}
+        follow = torch.zeros(n, dtype=torch.long, device=device)
+
+    # pitches so far for dry, only redone when a new note comes out
+    if dry:
+        pitch_of = pitch_tokens(tokenizer)
+        ids_of = {}
+        for i, q in pitch_of.items():
+            ids_of.setdefault(q, []).append(i)
+        seqs = [[pitch_of[i] for i in window["context"].tolist() if i in pitch_of] for _ in range(n)]
+        pens = [dry_penalty(seqs[0], dry)] * n
+
+    if steady:
+        # lock = (step, phase from time 0) taken from the real opening, so the beat can't slowly drift along with the music
+        grid = beat_grid(context) if lock is None else (lock[0], (lock[1] - context[0][0]) % lock[0])
+        vocab = tokenizer.get_vocab()
+        on_ids = torch.tensor([i for k, i in vocab.items() if isinstance(k, tuple) and k[0] == "onset"], device=device)
+        on_ms = torch.tensor([k[1] for k, i in vocab.items() if isinstance(k, tuple) and k[0] == "onset"], device=device)
+        tok_of = {i: k for k, i in vocab.items()}
+        seg = [5000 * window["context"].tolist().count(vocab["<T>"])] * n
+        last = [None] * n
+
+    if bass and want:
+        # notes below g3 get pushed up when the last 40 notes have less left hand than the real opening had (want),
+        # more the further short it is, nothing once it's back, so it isn't a low note on a timer
+        bass_of = pitch_tokens(tokenizer)
+        low = torch.tensor([i for i, q in bass_of.items() if q < 55], device=device)
+        recent = [[bass_of[i] for i in window["context"].tolist() if i in bass_of] for _ in range(n)]
 
     for _ in range(max_new_tokens):
         ln = outs[0].logits[:, -1].float()
-        logits = ln.clone()
+        logits = outs[-1].logits[:, -1].float() if far else ln.clone()
         for (m, g), out in zip(parts, outs[1:]):
             logits += g * (out.logits[:, -1].float() - ln)
 
+        if pitch_only and parts:
+            # chance of a note at all from the no motif part, which note from the push
+            plain = F.log_softmax(outs[-1].logits[:, -1].float() if far else ln, dim=-1)
+            notes = F.log_softmax(logits.masked_fill(~is_note, -1e9), dim=-1)
+            mixed = torch.where(is_note, torch.logsumexp(plain.masked_fill(~is_note, -1e9), dim=-1, keepdim=True) + notes, plain)
+            logits = torch.where(follow[:, None] > 0, logits, mixed)
+            follow = (follow - 1).clamp(min=0)
+
+        if dry:
+            for r, pen in enumerate(pens):
+                for q, amount in pen.items():
+                    logits[r, [i for i in ids_of[q] if i < logits.shape[-1]]] -= amount
+
+        if steady and grid:
+            step, phase = grid
+            t = (torch.tensor(seg, device=device)[:, None] + on_ms) / 1000
+            d = torch.remainder(t - phase + step / 2, step) - step / 2
+            # within 30 ms is free, a chord note on the same onset as the last note is too
+            cost = steady * ((d.abs() - 0.03).clamp(min=0) / 0.05).clamp(max=1)
+            for r in range(n):
+                if last[r] is not None:
+                    cost[r, on_ms == last[r]] = 0
+            ok = on_ids < logits.shape[-1]
+            logits[:, on_ids[ok]] -= cost[:, ok]
+
+        if bass and want:
+            for r in range(n):
+                p40 = recent[r][-40:]
+                short = max(want - sum(q < 55 for q in p40) / max(len(p40), 1), 0.0) / want
+                ok = low < logits.shape[-1]
+                logits[r, low[ok]] += bass * short
+
         nxt = pick(logits, temperature, min_p)
-        res.append(nxt.item())
-        if nxt.item() == tokenizer.eos_token_id:
+        for r, x in enumerate(nxt[:, 0].tolist()):
+            if done[r]:
+                continue
+            res[r].append(x)
+            if steady:
+                k = tok_of.get(x)
+                if k == "<T>":
+                    seg[r] += 5000
+                    last[r] = None
+                elif isinstance(k, tuple) and k[0] == "onset":
+                    last[r] = k[1]
+            if pitch_only and pitch_of.get(x) in mine:
+                follow[r] = 2
+            if bass and want and x in bass_of:
+                recent[r].append(bass_of[x])
+            if dry and x in pitch_of:
+                seqs[r].append(pitch_of[x])
+                pens[r] = dry_penalty(seqs[r], dry)
+            done[r] = x == tokenizer.eos_token_id
+        if all(done):
             break
 
-        outs = [mod(nxt, past_key_values=c, use_cache=True, return_dict=True) for mod, c in zip(models, caches)]
+        outs = [boosted(mod, nxt, c, k, boost) for mod, c, k in zip(models, caches, lens)]
 
-    return res
+    return res[0] if n == 1 else res

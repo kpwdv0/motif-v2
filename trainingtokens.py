@@ -3,19 +3,25 @@ import os
 import sys
 
 import torch
+import torch.utils.checkpoint
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from tokenstuff import CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
+from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
 
 # python trainingtokens.py train <name> [fresh] [transpose] [full] [long]
-# python trainingtokens.py eval <checkpoint> ... [full] [long]
+# python trainingtokens.py eval <checkpoint> ... [full] [long] [test]
+# test = eval on maestro's test split, saved to eval_tokens_test.json so the validation numbers stay
 # full = the context is all of the piano instead of just the melody
 # long = 14 note motifs and 6 s targets
 # epochs3 to train longer than 2
 # exact = only motifs that repeat with the same steps and a similar rhythm, weight3 = motif notes count 3x in the loss
+# variations = also train on spots where the motif comes back changed (needs exact)
+# tunes = only motifs that last at least 2 s, the fast ones are mostly runs and the model spams them (needs exact)
+# secs3 = motifs of any length that last about 3 s and fit in two octaves, instead of all the same note count (needs exact)
+# cues = a cue token before every spot a motif starts, so it can be started live
+# attn0.2 = also train a few heads to look at the prefix note each motif note copies, with that weight
 
-MODEL_NAME = "loubb/aria-medium-base"
-DATA = os.path.expanduser("~/data")
+DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 CSV = os.path.join(ROOT, "maestro-v3.0.0.csv")
 EVAL_N = 300
@@ -31,7 +37,7 @@ def get_eval_windows(tokenizer, val_pieces, cfg):
 
 
 def load_model(ckpt=None):
-    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, trust_remote_code=True)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     if ckpt:
         model.load_state_dict(torch.load(ckpt))
     return model.to("cuda")
@@ -39,23 +45,30 @@ def load_model(ckpt=None):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    base_cfg = {**CFG, "full_context": "full" in sys.argv}
+    base_cfg = {**CFG, "full_context": "full" in sys.argv, "cues": "cues" in sys.argv}
 
     # long = 14 note motifs and 6 s targets instead of 7 and 2
     if "long" in sys.argv:
         base_cfg.update(motif_len=14, target_seconds=6.0)
+    # ctx30 = train on 30 s of context instead of 10 so it can keep a phrase and the meter going
+    ctx = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
+    if ctx:
+        base_cfg.update(context_seconds=ctx, max_seq_len=2048)
     exact = "exact" in sys.argv
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, trust_remote_code=True)
-    val_pieces = load_pieces(ROOT, CSV, "validation", os.path.join(DATA, "token-cache-validation.pkl"))
+    tunes = 2.0 if "tunes" in sys.argv else 0
+    secs = next((float(a[4:]) for a in sys.argv if a.startswith("secs")), 0)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
+    split = "test" if mode == "eval" and "test" in sys.argv else "validation"
+    val_pieces = load_pieces(ROOT, CSV, split, os.path.join(DATA, f"token-cache-{split}.pkl"))
     if base_cfg["motif_len"] != 7 or exact:
-        relength_motifs(val_pieces, base_cfg["motif_len"], exact)
+        relength_motifs(val_pieces, base_cfg["motif_len"], exact, min_seconds=tunes, seconds=secs)
     windows = get_eval_windows(tokenizer, val_pieces, base_cfg)
     print(f"{len(windows['normal'])} normal, {len(windows['fresh'])} fresh eval windows", flush=True)
 
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact")]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues") and not a.startswith(("secs", "ctx"))]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}
@@ -66,7 +79,7 @@ if __name__ == "__main__":
             del model
             torch.cuda.empty_cache()
 
-        with open("eval_tokens.json", "w") as f:
+        with open("eval_tokens_test.json" if split == "test" else "eval_tokens.json", "w") as f:
             json.dump(res, f, indent=2)
 
     else:
@@ -74,13 +87,25 @@ if __name__ == "__main__":
         cfg = {**base_cfg, "fresh": "fresh" in sys.argv, "transpose_prob": 0.5 if "transpose" in sys.argv else 0.0}
         cfg["motif_weight"] = next((float(a[6:]) for a in sys.argv if a.startswith("weight")), 1.0)
         cfg["handover"] = "handover" in sys.argv
+        if cfg["handover"] and cfg["target_seconds"] <= 2.5:
+            print("handover does nothing with short targets, it needs long", flush=True)
+        cfg["variations"] = "variations" in sys.argv
+        cfg["attn"] = next((float(a[4:]) for a in sys.argv if a.startswith("attn")), 0.0)
         epochs = next((int(a[6:]) for a in sys.argv if a.startswith("epochs")), 2)
         print(cfg, epochs, flush=True)
 
         train_pieces = load_pieces(ROOT, CSV, "train", os.path.join(DATA, "token-cache-train.pkl"))
         if cfg["motif_len"] != 7 or exact:
-            relength_motifs(train_pieces, cfg["motif_len"], exact)
+            relength_motifs(train_pieces, cfg["motif_len"], exact, cfg["variations"], tunes, secs)
+            print(sum(len(v) for p in train_pieces for v in p.get("variations", {}).values()), "variation spots", flush=True)
         model = load_model()
+        if ctx:
+            # 30 s examples don't fit in 16 GB otherwise, it spilled into normal ram and ran 14x slower.
+            # aria's own gradient_checkpointing_enable breaks on this torch, so each layer gets wrapped here
+            for layer in model.model.encode_layers:
+                layer.forward = lambda *a, f=layer.forward, **k: torch.utils.checkpoint.checkpoint(f, *a, use_reentrant=False, **k)
+            # no kv cache in training, otherwise the rerun adds the sequence to it a second time
+            model.config.use_cache = False
         optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-5)
 
         # picks the best epoch on the fresh windows since that's what switching needs
