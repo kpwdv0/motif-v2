@@ -1,0 +1,4 @@
+# the study app on port 8765, system a/b = this model and plain aria. change when the study model gets frozen
+stage: study
+name: study
+args: [checkpoint_grpo30s.pt, 8765, 4, full, long, exact, fitkey, retry, kick, steady4, dry1, pitch, batch, secs3, ctx30]
