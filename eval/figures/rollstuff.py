@@ -8,6 +8,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from motifsteer.motifs import loadnotes
 from motifsteer.tokens import notes_to_ids
+from motifsteer import paths
 
 # plain aria, no motifs: real piano seed, one long generate, saves a midi and a piano roll
 # python rollstuff.py <midi> [checkpoint]
@@ -27,7 +28,7 @@ if __name__ == "__main__":
     tok = AutoTokenizer.from_pretrained("loubb/aria-medium-base", trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained("loubb/aria-medium-base", trust_remote_code=True)
     if CKPT:
-        model.load_state_dict(torch.load(CKPT))
+        model.load_state_dict(torch.load(paths.ckpt(CKPT)))
     model = model.to("cuda").eval()
 
     seed = [n for n in loadnotes(PATH) if START <= n[0] < START + SEED_SECONDS]

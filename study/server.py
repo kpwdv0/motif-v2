@@ -15,6 +15,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 import motifsteer.generate as lt
 from motifsteer.generate import run
 from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
+from motifsteer import paths
 
 # the site for the study: one person at a time, music keeps going and they drop motifs in or pause whenever.
 # system A and B are our model and plain aria with the exact same generation, which is which gets picked per code
@@ -25,7 +26,7 @@ from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sam
 AHEAD = 2.0
 LIMIT = 900.0  # longest session, seconds
 MAX_LEN = 5.0  # longest motif, seconds
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "site", "index.html")
 KEY = os.path.join(HERE, "study-key.json")
@@ -161,7 +162,7 @@ if __name__ == "__main__":
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     models = {"base": AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True).to("cuda", torch.bfloat16).eval()}
     models["trained"] = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
-    models["trained"].load_state_dict(torch.load(ckpt))
+    models["trained"].load_state_dict(torch.load(paths.ckpt(ckpt)))
     models["trained"] = models["trained"].to("cuda", torch.bfloat16).eval()
 
     # test split, nothing got tuned on it

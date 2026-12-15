@@ -11,6 +11,7 @@ import motifsteer.generate as lt
 from motifsteer.generate import pick_other_motif, run
 from motifsteer.strict import find_runs
 from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
+from motifsteer import paths
 
 # live mode: the normal chunked generation with all the listeningtokens options (steady, fitkey, dry, pitch, retry, kick...),
 # but it only runs AHEAD seconds past what's playing, and a press changes the motif from the next chunk on.
@@ -27,7 +28,7 @@ for a in sys.argv[4:]:
     if a.startswith("len") and a[3:].isdigit():
         LENGTH = float(a[3:])
         PRESSES = [(1.0 + 30 * i, i % 2) for i in range(int(LENGTH // 30))]
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 # plan items are (motif, weight) here
 lt.FADE = True
 
@@ -78,7 +79,7 @@ if __name__ == "__main__":
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     if ckpt != "base":
-        model.load_state_dict(torch.load(ckpt))
+        model.load_state_dict(torch.load(paths.ckpt(ckpt)))
     model = model.to("cuda", torch.bfloat16).eval()
     if lt.ARIA or lt.FAR_BASE:
         lt.BASE = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True).to("cuda").eval()

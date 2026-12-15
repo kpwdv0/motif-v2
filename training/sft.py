@@ -7,6 +7,7 @@ import torch.utils.checkpoint
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
+from motifsteer import paths
 
 # python trainingtokens.py train <name> [fresh] [transpose] [full] [long]
 # python trainingtokens.py eval <checkpoint> ... [full] [long] [test]
@@ -21,7 +22,7 @@ from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, mak
 # cues = a cue token before every spot a motif starts, so it can be started live
 # attn0.2 = also train a few heads to look at the prefix note each motif note copies, with that weight
 
-DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
+DATA = paths.DATA
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 CSV = os.path.join(ROOT, "maestro-v3.0.0.csv")
 EVAL_N = 300
@@ -39,7 +40,7 @@ def get_eval_windows(tokenizer, val_pieces, cfg):
 def load_model(ckpt=None):
     model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     if ckpt:
-        model.load_state_dict(torch.load(ckpt))
+        model.load_state_dict(torch.load(paths.ckpt(ckpt)))
     return model.to("cuda")
 
 

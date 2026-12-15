@@ -11,13 +11,14 @@ from motifsteer.motifs import loadnotes, skyline_melody
 import torch.nn.functional as F
 
 from training.attention_baseline import BlockWithMotifAttention, generate_with_motif_switching, motif_notes_to_vector, notes_to_token_ids
+from motifsteer import paths
 
 # same seed, three versions: A A A, A B A with a hard cut, A B A blended
 # if A A A and A B A come out the same the model isn't listening to the motif
 
 MODEL_NAME = "loubb/aria-medium-base"
-CKPT = os.path.expanduser("~/motif/checkpoint_epochs_v2_epoch1.pt")
-PATH = os.path.expanduser("~/data/maestro-v3.0.0/2018/MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi")
+CKPT = "checkpoint_epochs_v2_epoch1.pt"
+PATH = os.path.join(paths.DATA, "maestro-v3.0.0/2018/MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi")
 OUT = "listening"
 SEG = 100
 FADE = 40
@@ -53,7 +54,7 @@ if __name__ == "__main__":
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, trust_remote_code=True)
     model.model.encode_layers[14] = BlockWithMotifAttention(model.model.encode_layers[14], model.config.hidden_size)
-    model.load_state_dict(torch.load(CKPT))
+    model.load_state_dict(torch.load(paths.ckpt(CKPT)))
     model = model.to("cuda")
     block = model.model.encode_layers[14]
     print(f"loaded {os.path.basename(CKPT)}, gate = {torch.sigmoid(block.motif_attn.gate).item():.3f}")
