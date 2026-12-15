@@ -1,0 +1,474 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>motif piano</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+:root { --ink: #1b1a1c; --paper: #fdfcfb; --line: #cfcacd; --faint: #f1edef; --pink: #c2477a; --pinkbg: #f7e3ec; --grey: #77707a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-left)) 40px; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 14px; margin: 0 0 8px; text-transform: lowercase; color: var(--grey); font-weight: 600; letter-spacing: 0.03em; }
+.top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.top label { display: flex; gap: 6px; align-items: center; }
+input { font: inherit; font-family: ui-monospace, Menlo, monospace; width: 7em; padding: 5px 7px; border: 1.5px solid var(--ink); border-radius: 3px; background: #fff; }
+button { font: inherit; padding: 5px 11px; border: 1.5px solid var(--ink); border-radius: 3px; background: #fff; color: var(--ink); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--faint); }
+button:disabled { color: #aaa4a8; border-color: #d5d0d3; cursor: default; }
+button.big { font-size: 16px; padding: 8px 16px; font-weight: 600; }
+button.go { background: var(--ink); color: #fff; }
+button.go:hover:not(:disabled) { background: #3a3639; }
+button.go:disabled { background: #fff; color: #aaa4a8; border-color: #d5d0d3; }
+button.on { background: var(--pinkbg); border-color: var(--pink); color: var(--pink); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+#status { color: var(--grey); margin-left: auto; font-size: 14px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; margin-top: 18px; }
+@media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+section { margin-bottom: 26px; }
+.box { border: 1.5px solid var(--ink); border-radius: 3px; background: #fff; }
+#live { width: 100%; height: 220px; display: block; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+#clock { font: 600 22px ui-monospace, Menlo, monospace; min-width: 3.5em; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.slot { padding: 10px; display: grid; gap: 8px; }
+.slot b { font-size: 15px; }
+.slot.live { border-color: var(--pink); box-shadow: inset 0 0 0 1.5px var(--pink); }
+.slot small, .hint { color: var(--grey); font-size: 13px; }
+canvas.mini { width: 100%; height: 46px; display: block; background: var(--faint); border-radius: 2px; }
+.scroll { overflow-x: auto; }
+#roll { border-collapse: collapse; user-select: none; touch-action: none; }
+#roll td { width: 17px; min-width: 17px; height: 11px; border: 1px solid #e3dfe1; padding: 0; }
+#roll td.bar { border-left: 1px solid #9c969a; }
+#roll tr.c td { border-bottom: 1px solid #b9b3b7; }
+#roll tr.black td { background: #faf8f9; }
+#roll td.on { background: var(--ink); }
+#roll th { font: 10px ui-monospace, Menlo, monospace; font-weight: normal; color: var(--grey); padding-right: 5px; text-align: right; }
+#menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pick { padding: 8px; display: grid; gap: 6px; }
+.pick .row { margin-top: 0; }
+#rec.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+
+<div class="top">
+  <h1>motif piano</h1>
+  <label for="code">participant code <input id="code" autocomplete="off"></label>
+  <button id="startA" class="big go">start system A</button>
+  <button id="startB" class="big go">start system B</button>
+  <span id="status">loading piano sounds...</span>
+</div>
+
+<div class="cols">
+<div>
+  <section>
+    <h2>the music</h2>
+    <div class="box"><canvas id="live"></canvas></div>
+    <div class="row">
+      <span id="clock">0:00</span>
+      <button id="pause" disabled>pause</button>
+      <button id="end" disabled>end this system</button>
+    </div>
+    <p class="hint">the pink lines are where you switched motifs.</p>
+  </section>
+
+  <section>
+    <h2>your motifs</h2>
+    <div class="slots">
+      <div class="slot box" id="box1">
+        <b>motif 1</b>
+        <canvas class="mini" id="mini1"></canvas>
+        <small id="slot1">empty, make one below</small>
+        <div class="row" style="margin-top:0">
+          <button id="use1" class="go" disabled>use motif 1</button>
+          <button id="play1">hear it</button>
+        </div>
+      </div>
+      <div class="slot box" id="box2">
+        <b>motif 2</b>
+        <canvas class="mini" id="mini2"></canvas>
+        <small id="slot2">empty, make one below</small>
+        <div class="row" style="margin-top:0">
+          <button id="use2" class="go" disabled>use motif 2</button>
+          <button id="play2">hear it</button>
+        </div>
+      </div>
+    </div>
+    <div class="row"><button id="stop" disabled>no motif</button> <span class="hint">lets the music go on its own</span></div>
+  </section>
+</div>
+
+<div>
+  <section>
+    <h2>make a motif</h2>
+    <div class="scroll"><table id="roll"></table></div>
+    <p class="hint">click or drag to draw. two bars, at most 5 seconds.</p>
+    <div class="row">
+      <button id="playRoll">hear it</button>
+      <button id="clear">clear</button>
+      <button id="rec">record from keyboard</button>
+      <span id="midi" class="hint"></span>
+    </div>
+    <div class="row">
+      <button id="put1">save as motif 1</button>
+      <button id="put2">save as motif 2</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>or pick one from real pieces</h2>
+    <div id="menu"></div>
+    <div class="row"><button id="more">show different ones</button></div>
+  </section>
+</div>
+</div>
+
+</main>
+<script>
+const STEP = 0.15, COLS = 32, LO = 48, HI = 72, AHEAD = 2, SHOW = 12
+const $ = id => document.getElementById(id)
+const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim()
+
+const urls = { A0: "A0.mp3", C8: "C8.mp3" }
+for (let o = 1; o <= 7; o++)
+  for (const [n, f] of [["C", "C"], ["D#", "Ds"], ["F#", "Fs"], ["A", "A"]]) urls[n + o] = f + o + ".mp3"
+const piano = new Tone.Sampler({ urls, baseUrl: "https://tonejs.github.io/audio/salamander/", release: 1 }).toDestination()
+let loaded = false
+Tone.loaded().then(() => { loaded = true; say("ready. type your code, then start") })
+
+const note = p => Tone.Frequency(p, "midi").toNote()
+const say = t => $("status").textContent = t
+
+function preview(m) {
+  Tone.start()
+  const t = Tone.now() + 0.05
+  for (const [a, b, p] of m) piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), t + a, 0.6)
+}
+
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = devicePixelRatio || 1
+  if (c.width != Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d) }
+  const g = c.getContext("2d")
+  g.setTransform(d, 0, 0, d, 0, 0)
+  return [g, r.width, r.height]
+}
+
+// little picture of a motif
+function mini(c, m) {
+  const [g, w, h] = fit(c)
+  g.clearRect(0, 0, w, h)
+  if (!m || !m.length) return
+  const t0 = Math.min(...m.map(x => x[0])), t1 = Math.max(...m.map(x => x[1]))
+  const lo = Math.min(...m.map(x => x[2])) - 1, hi = Math.max(...m.map(x => x[2])) + 1
+  g.fillStyle = css("--ink")
+  for (const [a, b, p] of m) {
+    const y = h - 4 - (p - lo) / (hi - lo) * (h - 8)
+    g.fillRect(4 + (a - t0) / (t1 - t0) * (w - 8), y - 2, Math.max((b - a) / (t1 - t0) * (w - 8) - 1, 2), 4)
+  }
+}
+
+// piano roll editor, grid[row][col], row 0 is the top note
+let grid = [], how = "drawn"
+const roll = $("roll")
+for (let p = HI; p >= LO; p--) {
+  const tr = document.createElement("tr")
+  if (p % 12 == 0) tr.className = "c"
+  if (names[p % 12].includes("#")) tr.classList.add("black")
+  tr.innerHTML = `<th>${p % 12 == 0 ? "C" + (p / 12 - 1) : ""}</th>`
+  const row = []
+  for (let c = 0; c < COLS; c++) {
+    const td = document.createElement("td")
+    if (c % 4 == 0) td.className = "bar"
+    td.dataset.r = HI - p
+    td.dataset.c = c
+    tr.appendChild(td)
+    row.push(false)
+  }
+  grid.push(row)
+  roll.appendChild(tr)
+}
+
+function draw() {
+  for (const td of roll.querySelectorAll("td")) td.classList.toggle("on", grid[td.dataset.r][td.dataset.c])
+}
+
+// only the cell that changed gets redrawn, redrawing all of them made fast drags skip cells
+let painting = null
+function paint(td) {
+  const { r, c } = td.dataset
+  if (grid[r][c] == painting) return
+  grid[r][c] = painting
+  td.classList.toggle("on", painting)
+  // the piano throws if it's clicked before the sounds finish loading, which used to stop the cell from drawing
+  if (painting && loaded) piano.triggerAttackRelease(note(HI - r), 0.2)
+}
+roll.onpointerdown = e => {
+  if (e.target.tagName != "TD") return
+  e.preventDefault()
+  Tone.start()
+  painting = !grid[e.target.dataset.r][e.target.dataset.c]
+  paint(e.target)
+  if (!how.endsWith("edited") && how != "drawn") how += " edited"
+}
+roll.onpointermove = e => {
+  if (painting === null) return
+  const td = document.elementFromPoint(e.clientX, e.clientY)
+  if (td && td.tagName == "TD" && roll.contains(td)) paint(td)
+}
+for (const ev of ["pointerup", "pointercancel", "blur"]) addEventListener(ev, () => painting = null)
+
+// next to each other on one row = one long note
+function rollNotes() {
+  const res = []
+  grid.forEach((row, r) => {
+    for (let c = 0; c < COLS; c++) {
+      if (!row[c] || (c > 0 && row[c - 1])) continue
+      let e = c
+      while (e < COLS && row[e]) e++
+      res.push([c * STEP, e * STEP, HI - r])
+    }
+  })
+  return res.sort((x, y) => x[0] - y[0])
+}
+
+function toRoll(m, from) {
+  grid = grid.map(row => row.map(() => false))
+  const t0 = Math.min(...m.map(x => x[0]))
+  for (const [a, b, p] of m) {
+    let q = p
+    while (q < LO) q += 12
+    while (q > HI) q -= 12
+    const c = Math.round((a - t0) / STEP)
+    const len = Math.max(1, Math.round((b - a) / STEP))
+    for (let k = c; k < Math.min(c + len, COLS); k++) grid[HI - q][k] = true
+  }
+  how = from
+  draw()
+}
+
+const slots = { 1: null, 2: null }
+function put(k) {
+  const m = rollNotes()
+  if (m.length < 2) return say("draw at least 2 notes first")
+  slots[k] = { notes: m, how }
+  $("slot" + k).textContent = `${m.length} notes, ${Math.max(...m.map(x => x[1])).toFixed(1)} s`
+  mini($("mini" + k), m)
+  $("use" + k).disabled = !running
+  say(`saved as motif ${k}`)
+}
+$("put1").onclick = () => put(1)
+$("put2").onclick = () => put(2)
+$("play1").onclick = () => slots[1] && preview(slots[1].notes)
+$("play2").onclick = () => slots[2] && preview(slots[2].notes)
+$("playRoll").onclick = () => preview(rollNotes())
+$("clear").onclick = () => { grid = grid.map(row => row.map(() => false)); how = "drawn"; draw() }
+
+// menu of motifs from the dataset
+async function more() {
+  const ms = await (await fetch("/motifs")).json()
+  $("menu").innerHTML = ""
+  for (const m of ms) {
+    const d = document.createElement("div")
+    d.className = "pick box"
+    d.innerHTML = `<canvas class="mini"></canvas><div class="row"><button>hear it</button><button>edit it</button></div>`
+    const [play, load] = d.querySelectorAll("button")
+    play.onclick = () => preview(m)
+    load.onclick = () => toRoll(m, "menu")
+    $("menu").appendChild(d)
+    mini(d.querySelector("canvas"), m)
+  }
+}
+$("more").onclick = more
+more()
+
+// midi keyboard, recording starts at the first note and stops 5 s later
+let recording = false, recStart = null, held = {}, rec = []
+function stopRec() {
+  recording = false
+  $("rec").textContent = "record from keyboard"
+  $("rec").classList.remove("on")
+  for (const p in held) rec.push([held[p], 5, +p])
+  held = {}
+  if (rec.length) toRoll(rec, "midi")
+}
+$("rec").onclick = () => {
+  if (recording) return stopRec()
+  recording = true
+  recStart = null
+  rec = []
+  $("rec").textContent = "recording, play now (click to stop)"
+  $("rec").classList.add("on")
+}
+function onMidi(e) {
+  const [st, p, v] = e.data
+  const t = recStart === null ? 0 : (performance.now() - recStart) / 1000
+  if ((st & 0xf0) == 0x90 && v > 0) {
+    piano.triggerAttack(note(p), Tone.now(), v / 127)
+    if (!recording) return
+    if (recStart === null) {
+      recStart = performance.now()
+      setTimeout(() => recording && stopRec(), 5000)
+    }
+    held[p] = (performance.now() - recStart) / 1000
+  } else if ((st & 0xf0) == 0x80 || (st & 0xf0) == 0x90) {
+    piano.triggerRelease(note(p), Tone.now())
+    if (recording && held[p] !== undefined) {
+      rec.push([held[p], t, p])
+      delete held[p]
+    }
+  }
+}
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess().then(acc => {
+    const hook = () => {
+      for (const i of acc.inputs.values()) i.onmidimessage = onMidi
+      $("midi").textContent = acc.inputs.size ? "keyboard connected" : "no keyboard plugged in"
+    }
+    acc.onstatechange = hook
+    hook()
+  }, () => $("midi").textContent = "midi blocked")
+} else {
+  $("midi").textContent = "this browser can't use a midi keyboard, use chrome"
+}
+
+// playback. the music clock stops when paused, and waits when the server is behind
+let running = false, begun = false, paused = false, off = 0, pauseAt = 0, ready = 0, stalled = 0, notes = [], next = 0, marks = [], using = null
+
+const now = () => !begun ? 0 : paused ? pauseAt : Tone.now() - off
+const post = (path, d) => fetch(path, { method: "POST", body: JSON.stringify(d) }).then(r => r.json())
+
+setInterval(() => {
+  if (!running || paused) return
+  if (!begun) {
+    if (ready < AHEAD / 2) return
+    begun = true
+    off = Tone.now()
+    say(`playing system ${sys}`)
+  }
+  let m = now()
+  if (m > ready) {
+    stalled += m - ready
+    off += m - ready
+    m = ready
+  }
+  while (next < notes.length && notes[next][0] <= m) {
+    const [a, b, p, v] = notes[next++]
+    piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), Tone.now(), v / 127)
+  }
+  $("clock").textContent = `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, "0")}`
+}, 20)
+
+// scrolling roll of what's been played, the last SHOW seconds
+function liveDraw() {
+  const [g, w, h] = fit($("live"))
+  g.clearRect(0, 0, w, h)
+  const t = now(), x = s => w - 30 - (t - s) / SHOW * (w - 40)
+  g.strokeStyle = css("--faint")
+  for (let p = 24; p <= 108; p += 12) {
+    const y = h - (p - 21) / 88 * h
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke()
+  }
+  g.fillStyle = css("--ink")
+  for (let i = 0; i < next; i++) {
+    const [a, b, p] = notes[i]
+    if (b < t - SHOW) continue
+    g.fillRect(x(a), h - (p - 21) / 88 * h - 2, Math.max(x(Math.min(b, t)) - x(a), 2), 3)
+  }
+  g.fillStyle = g.strokeStyle = css("--pink")
+  g.font = "12px ui-monospace, Menlo, monospace"
+  for (const [s, k] of marks) {
+    if (s < t - SHOW) continue
+    g.beginPath(); g.moveTo(x(s), 0); g.lineTo(x(s), h); g.stroke()
+    g.fillText(k == "none" ? "off" : k, x(s) + 3, 13)
+  }
+  g.fillStyle = css("--grey")
+  if (!running) g.fillText(notes.length ? "" : "music shows up here once you start", 12, h / 2)
+  requestAnimationFrame(liveDraw)
+}
+liveDraw()
+
+async function poll() {
+  if (!running) return
+  const r = await (await fetch(`/poll?since=${notes.length}&play=${now()}`)).json()
+  notes.push(...r.notes)
+  ready = r.ready
+  if (!r.on) finish("this system is done")
+  else setTimeout(poll, 200)
+}
+
+function controls(on) {
+  for (const id of ["pause", "end", "stop"]) $(id).disabled = !on
+  for (const k of [1, 2]) $("use" + k).disabled = !on || !slots[k]
+  $("startA").disabled = $("startB").disabled = $("code").disabled = on
+}
+
+function showUsing(k) {
+  using = k
+  for (const n of [1, 2]) {
+    $("box" + n).classList.toggle("live", k == n)
+    $("use" + n).classList.toggle("on", k == n)
+  }
+}
+
+let sys = null
+async function start(s) {
+  if (!$("code").value.trim()) return say("type your participant code first")
+  await Tone.start()
+  const r = await post("/start", { code: $("code").value.trim(), system: s })
+  if (r.error) return say(r.error)
+  sys = s
+  running = true; begun = false; paused = false; ready = 0; stalled = 0; notes = []; next = 0; marks = []
+  showUsing(null)
+  $("pause").textContent = "pause"
+  say(`system ${s}, starting...`)
+  controls(true)
+  poll()
+}
+$("startA").onclick = () => start("A")
+$("startB").onclick = () => start("B")
+
+function press(k) {
+  if (k != "none" && !slots[k]) return say(`motif ${k} is empty`)
+  const m = k == "none" ? null : slots[k].notes
+  post("/press", { slot: k, how: k == "none" ? null : slots[k].how, motif: m, t: now() }).then(r => {
+    if (r.error) return say(r.error)
+    marks.push([now(), k])
+    showUsing(k == "none" ? null : k)
+    say(k == "none" ? "no motif, the music goes on its own" : `using motif ${k}`)
+  })
+}
+$("use1").onclick = () => press(1)
+$("use2").onclick = () => press(2)
+$("stop").onclick = () => press("none")
+
+$("pause").onclick = () => {
+  if (!begun) return
+  if (!paused) {
+    pauseAt = now()
+    paused = true
+    piano.releaseAll()
+    $("pause").textContent = "resume"
+  } else {
+    off = Tone.now() - pauseAt
+    paused = false
+    $("pause").textContent = "pause"
+  }
+  post("/pause", { t: now(), paused })
+}
+
+function finish(msg) {
+  running = false
+  piano.releaseAll()
+  controls(false)
+  showUsing(null)
+  say(msg)
+}
+$("end").onclick = () => post("/end", { stalled }).then(() => finish(`saved. system ${sys} is done`))
+</script>
+</body>
+</html>
