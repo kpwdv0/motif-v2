@@ -1,0 +1,6 @@
+# 24 pieces, 2 min each, motif switch every 30 s, then continuity scores next to the real pieces.
+# the numbers in results/continuity_live_grpo30.json came from this
+stage: eval
+name: grpo30s_24x120
+args: [checkpoint_grpo30s.pt, 24, 4, full, long, exact, fitkey, retry, kick, steady4, dry1, pitch, batch, secs3, len120, n24, ctx30]
+score: true

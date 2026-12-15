@@ -1,0 +1,5 @@
+# grpo30s from mixed30 with consistency and diversity weighted 3x. lanegrpo3b.bat, log in archive/runlogs/g3s_train.txt
+# the tries came from: python -m training.make_tries longtries 800 checkpoint_mixed30.pt grpo_tries_run3.pt ctx30
+stage: grpo
+name: grpo30s
+args: [checkpoint_mixed30.pt, checkpoint_grpo30s.pt, grpo_tries_run3.pt, 4, 3, 3, ctx30]

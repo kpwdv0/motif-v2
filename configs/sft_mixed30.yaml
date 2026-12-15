@@ -1,0 +1,4 @@
+# the 30 s model (mixed30, "z" in the listening tests). lane30.bat, log in archive/runlogs/t30_train.txt
+stage: sft
+name: mixed30
+args: [train, mixed30, fresh, full, long, exact, weight3, transpose, secs3, ctx30]
