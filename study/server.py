@@ -12,9 +12,9 @@ import pretty_midi
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-import listeningtokens as lt
-from listeningtokens import run
-from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
+import motifsteer.generate as lt
+from motifsteer.generate import run
+from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
 
 # the site for the study: one person at a time, music keeps going and they drop motifs in or pause whenever.
 # system A and B are our model and plain aria with the exact same generation, which is which gets picked per code

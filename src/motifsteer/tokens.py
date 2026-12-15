@@ -13,7 +13,7 @@ from ariautils.midi import MidiDict
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import DynamicCache
 
-from doingstuff import loadnotes, skyline_melody, find_motifs, is_periodic, too_samey
+from motifsteer.motifs import loadnotes, skyline_melody, find_motifs, is_periodic, too_samey
 
 # motifs as tokens instead of cross attention. a sequence looks like
 #   [motif 1] [motif 2] ... [context] [target]

@@ -6,8 +6,8 @@ import pretty_midi
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from doingstuff import loadnotes
-from tokenstuff import notes_to_ids
+from motifsteer.motifs import loadnotes
+from motifsteer.tokens import notes_to_ids
 
 # plain aria, no motifs: real piano seed, one long generate, saves a midi and a piano roll
 # python rollstuff.py <midi> [checkpoint]

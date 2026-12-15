@@ -1,6 +1,6 @@
 r"""
 
-from doingstuff import loadnotes, skyline_melody, note_transitions, find_motifs
+from motifsteer.motifs import loadnotes, skyline_melody, note_transitions, find_motifs
 
 path = r"C:\Users\me\data\maestro-v3.0.0\2018\MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi"
 notes = loadnotes(path)
@@ -15,7 +15,7 @@ for pattern, positions in list(motifs.items())[:10]:
 """
 
 r"""
-from doingstuff import loadnotes, skyline_melody, note_transitions, find_motifs
+from motifsteer.motifs import loadnotes, skyline_melody, note_transitions, find_motifs
 
 path = r"C:\Users\me\data\maestro-v3.0.0\2018\MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi"
 notes = loadnotes(path)
@@ -35,7 +35,7 @@ for pattern, positions in sorted_motifs[:10]:
 
 r"""
 
-from motifstuff import MotifDataset
+from motifsteer.motif_cache import MotifDataset
 
 dataset = MotifDataset(r"C:\Users\me\data\maestro-precomputed")
 print(len(dataset), "total examples")
@@ -49,7 +49,7 @@ print("motif patterns:", example["motif_patterns"][:3])
 
 r"""
 from torch.utils.data import DataLoader
-from motifstuff import MotifDataset, motif_collate_fn  # adjust import if collate_fn lives elsewhere
+from motifsteer.motif_cache import MotifDataset, motif_collate_fn  # adjust import if collate_fn lives elsewhere
 
 dataset = MotifDataset(r"C:\Users\me\data\maestro-precomputed")
 loader = DataLoader(dataset, batch_size=8, shuffle=True, collate_fn=motif_collate_fn)
@@ -104,8 +104,8 @@ import time
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from doingstuff import loadnotes, skyline_melody, find_motifs
-from motifattention import (BlockWithMotifAttention, motif_notes_to_vector, notes_to_token_ids, get_motif_vecs,
+from motifsteer.motifs import loadnotes, skyline_melody, find_motifs
+from training.attention_baseline import (BlockWithMotifAttention, motif_notes_to_vector, notes_to_token_ids, get_motif_vecs,
                             lm_loss, generate_continuation, generate_with_motif_switching, test_gate_forcing)
 
 MODEL_NAME = "loubb/aria-medium-base"
@@ -466,7 +466,7 @@ quick test of the polyphonic precompute_piece on one file, works. targets are bi
 the context now (756 melody notes -> 1276 target notes). one example had a smaller target
 (context 1039, target 633) because the cut landed late in the piece (275s), which is expected.
 
-from computingstuff import precompute_piece
+from archive.early.computingstuff import precompute_piece
 
 test_path = r"C:\Users\me\data\maestro-v3.0.0\2018\MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi"
 examples = precompute_piece(test_path)
@@ -488,7 +488,7 @@ done in 328.4s
 
 same counts as the monophonic run (5100) so only what's inside the examples changed
 
-from computingstuff import precompute_all
+from archive.early.computingstuff import precompute_all
 
 precompute_all(
     maestro_root=r"C:\Users\me\data\maestro-v3.0.0",

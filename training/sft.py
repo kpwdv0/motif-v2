@@ -6,7 +6,7 @@ import torch
 import torch.utils.checkpoint
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
+from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, make_eval_windows, eval_token_model, train_token_model
 
 # python trainingtokens.py train <name> [fresh] [transpose] [full] [long]
 # python trainingtokens.py eval <checkpoint> ... [full] [long] [test]

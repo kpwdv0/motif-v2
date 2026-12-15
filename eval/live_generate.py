@@ -7,10 +7,10 @@ import time
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-import listeningtokens as lt
-from listeningtokens import pick_other_motif, run
-from strictstuff import find_runs
-from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
+import motifsteer.generate as lt
+from motifsteer.generate import pick_other_motif, run
+from motifsteer.strict import find_runs
+from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
 
 # live mode: the normal chunked generation with all the listeningtokens options (steady, fitkey, dry, pitch, retry, kick...),
 # but it only runs AHEAD seconds past what's playing, and a press changes the motif from the next chunk on.

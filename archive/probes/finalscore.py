@@ -2,7 +2,7 @@ import glob
 import json
 import os
 import numpy as np
-from strictstuff import find_runs
+from motifsteer.strict import find_runs
 
 # how often and how complete the motif is in every 8-piece test from tonight
 for f in sorted(glob.glob("listening-tokens/live_checkpoint_grpo30*_n8_ctx30*.json")) + ["listening-tokens/live_checkpoint_grpo30s_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n24_ctx30.json"]:

@@ -217,7 +217,7 @@ def build_training_examples_polyphonic(raw_notes, melody, motifs, num_cuts=4, mi
 def build_token_concatenated_example(raw_notes, melody, motifs, tokenizer, context_seconds=16.0, target_seconds=4.0):
     # magenta rt style, one flat sequence: [motif] [delimiter] [context] [target], no gate
     # 16s context is a rough "8 bars" since there's no bar info in the data
-    from motifattention import notes_to_token_ids
+    from training.attention_baseline import notes_to_token_ids
     import torch
 
     if not motifs or not melody:

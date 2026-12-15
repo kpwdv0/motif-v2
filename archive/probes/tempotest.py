@@ -7,8 +7,8 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
-import listeningtokens as lt
-from tokenstuff import CFG, load_pieces, relength_motifs, sample_window, notes_to_ids, with_motifs
+import motifsteer.generate as lt
+from motifsteer.tokens import CFG, load_pieces, relength_motifs, sample_window, notes_to_ids, with_motifs
 
 # is the tempo bad because of the chunks or because of the fine-tuning?
 # same seeds as listeningtokens, each one played a few ways: plain aria and our model, all in one go or in chunks

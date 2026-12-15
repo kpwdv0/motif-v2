@@ -12,9 +12,9 @@ import torch.nn.functional as F
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
-from scorestuff import to_midi
-from strictstuff import find_runs
-from tokenstuff import MODEL, REV, CFG, IGNORE, PAD_ID, load_pieces, relength_motifs, sample_window, with_motifs, collate, notes_to_ids, pick
+from eval.score_continuity import to_midi
+from motifsteer.strict import find_runs
+from motifsteer.tokens import MODEL, REV, CFG, IGNORE, PAD_ID, load_pieces, relength_motifs, sample_window, with_motifs, collate, notes_to_ids, pick
 from yinyang.metrics.inference import score_midi, crop_midi, tokenize_midi, scores_from_embeddings
 from yinyang.metrics.tokenization.midi import MidiDict
 from yinyang.metrics.scoring import ContinuityMetric

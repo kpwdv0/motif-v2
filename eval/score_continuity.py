@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.expanduser("~/YinYang2"))
 from yinyang.metrics.inference import score_midi
 from yinyang.metrics.scoring import ContinuityMetric
 
-from strictstuff import find_runs
-from tokenstuff import load_pieces
+from motifsteer.strict import find_runs
+from motifsteer.tokens import load_pieces
 
 # scores live runs with keshav's continuity metric next to what the real piece played after the same context.
 # consistency = later 512 token crops vs the first one, diversity = how many different sounding crops,

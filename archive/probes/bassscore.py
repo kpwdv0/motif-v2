@@ -1,6 +1,6 @@
 import glob, json, os
 import numpy as np
-from strictstuff import find_runs
+from motifsteer.strict import find_runs
 
 # left hand, motif and density for the bass tests next to the versions from last night
 fs = sorted(glob.glob("listening-tokens/live_checkpoint_grpo30*_n8_ctx30_steady4*.json"))

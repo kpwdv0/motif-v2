@@ -1,6 +1,6 @@
 import json, math, os
 import numpy as np
-from tokenstuff import load_pieces, beat_grid
+from motifsteer.tokens import load_pieces, beat_grid
 
 P30 = "_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_len120_n24_ctx30.json"
 L = "listening-tokens/live_checkpoint_"

@@ -1,4 +1,4 @@
-from doingstuff import loadnotes, skyline_melody, find_motifs, build_training_examples
+from motifsteer.motifs import loadnotes, skyline_melody, find_motifs, build_training_examples
 
 PATH = r"C:\Users\me\data\maestro-v3.0.0\2018\MIDI-Unprocessed_Recital1-3_MID--AUDIO_01_R1_2018_wav--1.midi"
 notes = loadnotes(PATH)

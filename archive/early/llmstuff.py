@@ -5,8 +5,8 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from computingstuff import clean_for_json
-from doingstuff import loadnotes, skyline_melody, build_training_examples_polyphonic, is_periodic
+from archive.early.computingstuff import clean_for_json
+from motifsteer.motifs import loadnotes, skyline_melody, build_training_examples_polyphonic, is_periodic
 
 MODEL = "claude-opus-5-5"
 MIDI_DIR = "maestro_subset"  # can also point at the full maestro folder, year folders work

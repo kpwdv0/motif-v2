@@ -767,7 +767,7 @@ def build_batch_token_concatenated(examples, pad_token_id=PAD_ID, max_seq_len=10
 
 def train_token_concatenated(model, tokenizer, pieces, optimizer, num_epochs=1, batch_size=4, use_wandb=False, wandb_project="motif-memory", wandb_run_name=None, checkpoint_path="checkpoint_tokens.pt"):
     """plain aria, no patched block. pieces is a list of (raw_notes, melody, motifs), no precompute for this yet"""
-    from doingstuff import build_token_concatenated_example
+    from motifsteer.motifs import build_token_concatenated_example
 
     if use_wandb:
         wandb.init(project=wandb_project, name=wandb_run_name)
