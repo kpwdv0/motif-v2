@@ -1,7 +1,7 @@
 import time
 from collections import defaultdict
 
-import training.rl as d
+import training.make_tries as d
 
 spent = defaultdict(float)
 calls = defaultdict(int)

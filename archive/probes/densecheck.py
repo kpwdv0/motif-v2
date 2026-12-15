@@ -1,7 +1,7 @@
 import random
 import torch
 from transformers import AutoTokenizer
-from training.rl import load_model, new_notes, ROOT, DATA
+from training.make_tries import load_model, new_notes, ROOT, DATA
 from motifsteer.tokens import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, with_motifs
 import os
 
