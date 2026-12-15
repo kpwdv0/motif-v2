@@ -1,0 +1,4 @@
+@echo off
+cd /d C:\Users\kira\motif-v2
+set PYTHONUTF8=1
+call runlog2.bat s_cont.txt scorestuff.py listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3.json listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_boost2.json listening-tokens\live_checkpoint_mixedlen_g4_full_long_exact_fitkey_retry_kick_steady4_dry1_pitch_batch_secs3_boost4.json
