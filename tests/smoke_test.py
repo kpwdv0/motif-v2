@@ -14,7 +14,7 @@ from motifsteer.tokens import MODEL, REV, CFG, IGNORE, beat_grid, collate, gener
 # a tiny random aria with the real tokenizer, so every piece runs on cpu in seconds without the 2.6 gb weights
 tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
 cfg = AutoConfig.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
-cfg.update({"hidden_size": 64, "intermediate_size": 128, "num_attention_heads": 2, "num_hidden_layers": 2})
+cfg.update({"hidden_size": 64, "intermediate_size": 128, "num_attention_heads": 2, "num_hidden_layers": 2, "initializer_range": 0.02})
 torch.manual_seed(0)
 model = AutoModelForCausalLM.from_config(cfg, trust_remote_code=True)
 
