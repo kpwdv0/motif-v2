@@ -55,6 +55,7 @@ DRY = 0.0  # like dry1, copy penalty on pitches so it doesn't loop what it just 
 STEADY = 0.0  # like steady2, onsets off the beat the music has right now get pushed down so the tempo stays straight
 LOCK = "lock" in sys.argv[4:]  # with steady, keep the beat of the real opening the whole time instead of measuring it again each chunk
 BASS = 0.0  # bass2 = push the left hand back toward how much of it the real opening had (see generate_mix)
+LOUD = 0.0  # loud4 = same for loudness
 BOOST = 0.0  # like boost2, for BOOST_SECS after a motif comes on the model looks harder at the motif in the prefix (keshav's idea, no training)
 for a in sys.argv[4:]:
     if a.startswith("far") and a[3:].isdigit():
@@ -65,6 +66,8 @@ for a in sys.argv[4:]:
         STEADY = float(a[6:] or 1)
     if a.startswith("bass"):
         BASS = float(a[4:] or 2)
+    if a.startswith("loud"):
+        LOUD = float(a[4:] or 4)
     if a.startswith("boost"):
         BOOST = float(a[5:] or 2)
 TEMP = 0.9  # temp0.8 = less random sampling, to see if the drift is just randomness piling up
@@ -229,6 +232,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
     lock = (g[0], g[1] + notes[0][0]) if g else None
     opening = [n for n in notes if n[0] > notes[-1][0] - 30]
     want = sum(n[2] < 55 for n in opening) / len(opening)
+    level = sum(n[3] for n in opening) / len(opening)
     gen_start = notes[-1][0]
     chunks = []
     moved, last = {}, []
@@ -309,14 +313,14 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         best = None
         k = TRIES if (RETRY or KICK) and now else 1
         if BATCH and (SPACE or FADE):
-            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, n=k, boost=boost, lock=lock, bass=BASS, want=want, loud=LOUD, level=level, temperature=TEMP)
         for tries in range(k):
             if FAIR and not BATCH:
                 torch.manual_seed(seed * 100000 + i * 10 + tries)
             if BATCH and (SPACE or FADE):
                 gen = gens[tries] if k > 1 else gens
             elif SPACE or FADE:
-                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, boost=boost, lock=lock, bass=BASS, want=want, loud=LOUD, level=level, temperature=TEMP)
             else:
                 gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH, temperature=TEMP)
             new = new_notes(tok, ctx, gen)
@@ -365,7 +369,7 @@ if __name__ == "__main__":
     if LONG or EXACT:
         relength_motifs(pieces, cfg["motif_len"], EXACT, min_seconds=TUNES, seconds=SECS)
     rng = random.Random(5)
-    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}{'_short' if SHORT else ''}{'_thirty' if THIRTY else ''}{'_aria' if ARIA else ''}{'_away' if AWAY else ''}{'_handover' if HANDOVER else ''}{'_retry' if RETRY else ''}{'_morph' if MORPH else ''}{'_kick' if KICK else ''}{'_tunes' if TUNES else ''}{'_fair' if FAIR else ''}{'_test' if TEST else ''}{'_lean' if LEAN else ''}{'_cutaway' if CUTAWAY else ''}{'_dry%g' % DRY if DRY else ''}{'_far%g' % FAR if FAR else ''}{'_farbase' if FAR_BASE else ''}{'_steady%g' % STEADY if STEADY else ''}{'_lock' if LOCK else ''}{'_bass%g' % BASS if BASS else ''}{'_batch' if BATCH else ''}{'_secs%g' % SECS if SECS else ''}{'_boost%g' % BOOST if BOOST else ''}"
+    tag = f"_g{GUIDANCE:g}{'_neg' if NEG else ''}{'_full' if FULL else ''}{'_long' if LONG else ''}{'_exact' if EXACT else ''}{'_pitch' if PITCH else ''}{'_chunk' + str(CHUNK) if CHUNK != 60 else ''}{'_ctx%g' % CTX if CTX else ''}{'_space' if SPACE else ''}{'_fade' if FADE else ''}{'_keys' if KEYS else ''}{'_fitkey' if FITKEY else ''}{'_minp' if MIN_P else ''}{'_short' if SHORT else ''}{'_thirty' if THIRTY else ''}{'_aria' if ARIA else ''}{'_away' if AWAY else ''}{'_handover' if HANDOVER else ''}{'_retry' if RETRY else ''}{'_morph' if MORPH else ''}{'_kick' if KICK else ''}{'_tunes' if TUNES else ''}{'_fair' if FAIR else ''}{'_test' if TEST else ''}{'_lean' if LEAN else ''}{'_cutaway' if CUTAWAY else ''}{'_dry%g' % DRY if DRY else ''}{'_far%g' % FAR if FAR else ''}{'_farbase' if FAR_BASE else ''}{'_steady%g' % STEADY if STEADY else ''}{'_lock' if LOCK else ''}{'_bass%g' % BASS if BASS else ''}{'_loud%g' % LOUD if LOUD else ''}{'_batch' if BATCH else ''}{'_secs%g' % SECS if SECS else ''}{'_boost%g' % BOOST if BOOST else ''}"
     out_path = os.path.join(OUT, os.path.basename(CKPT).replace(".pt", "") + tag + ".json")
 
     res = []

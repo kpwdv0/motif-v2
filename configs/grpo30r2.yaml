@@ -1,0 +1,4 @@
+# round 2, new weights are comebacks 2, bass 2, beat 3, aria 3
+stage: grpo
+name: grpo30r2
+args: [checkpoint_grpo30s.pt, checkpoint_grpo30r2.pt, grpo_tries_r2.pt, 4, 3, 3, 2, 2, 3, 3, ctx30]

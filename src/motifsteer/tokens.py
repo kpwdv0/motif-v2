@@ -852,7 +852,7 @@ def boosted(model, x, cache, n, b):
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0):
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, loud=0.0, level=0.0):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
     g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria).
@@ -922,6 +922,12 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         low = torch.tensor([i for i, q in bass_of.items() if q < 55], device=device)
         recent = [[bass_of[i] for i in window["context"].tolist() if i in bass_of] for _ in range(n)]
 
+    if loud and level:
+        # same as bass but for loudness, it kept fading over 2 min
+        vel_of = {i: k[2] for k, i in tokenizer.get_vocab().items() if isinstance(k, tuple) and k[0] == "piano"}
+        louder = torch.tensor([i for i, v in vel_of.items() if v >= level], device=device)
+        heard = [[vel_of[i] for i in window["context"].tolist() if i in vel_of] for _ in range(n)]
+
     for _ in range(max_new_tokens):
         ln = outs[0].logits[:, -1].float()
         logits = outs[-1].logits[:, -1].float() if far else ln.clone()
@@ -960,6 +966,13 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                 ok = low < logits.shape[-1]
                 logits[r, low[ok]] += bass * short
 
+        if loud and level:
+            for r in range(n):
+                v40 = heard[r][-40:]
+                short = max(level - sum(v40) / max(len(v40), 1), 0.0) / level
+                ok = louder < logits.shape[-1]
+                logits[r, louder[ok]] += loud * short
+
         nxt = pick(logits, temperature, min_p)
         for r, x in enumerate(nxt[:, 0].tolist()):
             if done[r]:
@@ -976,6 +989,8 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                 follow[r] = 2
             if bass and want and x in bass_of:
                 recent[r].append(bass_of[x])
+            if loud and level and x in vel_of:
+                heard[r].append(vel_of[x])
             if dry and x in pitch_of:
                 seqs[r].append(pitch_of[x])
                 pens[r] = dry_penalty(seqs[r], dry)

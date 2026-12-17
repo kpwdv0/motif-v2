@@ -1,0 +1,5 @@
+# mixed30 with the study settings, before grpo
+stage: eval
+name: mixed30_8x120
+args: [checkpoint_mixed30.pt, 8, 4, full, long, exact, fitkey, retry, kick, pitch, batch, secs3, len120, n8, ctx30, steady4]
+score: true

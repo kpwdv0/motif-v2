@@ -1,0 +1,5 @@
+# no steady, does the beat push even help
+stage: eval
+name: grpo30s_nosteady_8x120
+args: [checkpoint_grpo30s.pt, 8, 4, full, long, exact, fitkey, retry, kick, pitch, batch, secs3, len120, n8, ctx30]
+score: true
