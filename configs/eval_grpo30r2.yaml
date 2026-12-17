@@ -1,0 +1,5 @@
+# round 2 with the no-dry settings, same 8 pieces
+stage: eval
+name: grpo30r2_8x120
+args: [checkpoint_grpo30r2.pt, 8, 4, full, long, exact, fitkey, retry, kick, pitch, batch, secs3, len120, n8, ctx30, steady4]
+score: true

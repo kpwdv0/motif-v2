@@ -30,6 +30,7 @@ HOLD = 0.1
 LONG = 30.0
 CHUNK = 60
 SEG = 10.0
+BACK = 3  # comebacks in 30 s that still count, about every 8 s
 # ctx30 = tries and training with 30 s of context, for checkpoint_mixed30
 CTX = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
 PER = 2 if CTX else 6
@@ -174,6 +175,29 @@ def segs(metric, notes, t0):
     return {"cons": s["consistency"], "div": s["diversity"]}
 
 
+def no_bass(notes, a, b):
+    # share of the 5 s stretches between a and b with no note below g3
+    spans = [a + 5 * i for i in range(max(int((b - a) // 5), 1))]
+    return sum(not any(s <= n[0] < s + 5 and n[2] < 55 for n in notes) for s in spans) / len(spans)
+
+
+def clarity(notes):
+    # same autocorrelation peak beat_grid uses
+    if len(notes) < 8:
+        return 0.0
+    on = sorted(set(round(n[0] - notes[0][0], 2) for n in notes))
+    if len(on) < 8:
+        return 0.0
+    x = torch.zeros(int(on[-1] * 100) + 1)
+    x[[int(t * 100) for t in on]] = 1
+    x = F.conv1d(x.view(1, 1, -1), torch.ones(1, 1, 5) / 5, padding=2).view(-1)
+    x = x - x.mean()
+    ac = F.conv1d(x.view(1, 1, -1), x.view(1, 1, -1), padding=len(x) - 1).view(-1)[len(x) - 1:]
+    if len(ac) < 120 or ac[0] <= 0:
+        return 0.0
+    return float((ac / ac[0])[25:120].max())
+
+
 def long_reward(metric, ctx, new, m):
     t0 = ctx[-1][0]
     if len(new) < 5 or max(n[0] for n in new) - t0 < 2 * SEG:
@@ -184,24 +208,38 @@ def long_reward(metric, ctx, new, m):
 
     hit = max(0.0, 1 - (starts[0] - t0) / 6) if starts else 0.0
     again = sum(0.5 < b - a < REST for a, b in zip(starts, starts[1:]))
+    # times it comes back at least REST after the last time, hit only counts the first one
+    back, prev = 0, starts[0] if starts else 0
+    for s in starts[1:]:
+        if s - prev >= REST:
+            back, prev = back + 1, s
     ratio = len(new) / max(max(n[0] for n in new) - t0, 1.0) / (len(ctx) / max(t0 - ctx[0][0], 1.0))
     # too sparse is punished too, grpo run 1 got its consistency up by playing half as many notes
     dense = 2 * min(max(ratio - DENSE, 0.0) + 4 * max(SPARSE - ratio, 0.0), 1.0)
+    # left hand and beat next to what the context had, only losing them counts
+    bass = max(no_bass(new, t0, t0 + LONG) - no_bass(ctx, ctx[0][0], t0), 0.0)
+    beat = max(clarity([n for n in ctx if n[0] > t0 - SEG]) - sum(clarity([n for n in new if t0 + a <= n[0] < t0 + a + SEG]) for a in (0, SEG, 2 * SEG)) / 3, 0.0)
     s = segs(metric, new, t0)
     if s is None:
         return {"few": True}
-    return {"few": False, "hit": float(hit), "again": int(again), "dense": float(dense), "ratio": float(ratio), **s}
+    return {"few": False, "hit": float(hit), "again": int(again), "dense": float(dense), "ratio": float(ratio), "back": back, "bass": float(bass), "beat": float(beat), **s}
 
 
-def long_total(p, hw, cw, dw, real):
+def long_total(p, hw, cw, dw, real, rw=0, bw=0, tw=0, aw=0):
     if p["few"]:
         return -2.0
-    return hw * p["hit"] + cw * min(p["cons"], real["cons"]) / real["cons"] - dw * max(p["div"] - real["div"], 0.0) - p["again"] - p["dense"]
+    r = hw * p["hit"] + cw * min(p["cons"], real["cons"]) / real["cons"] - dw * max(p["div"] - real["div"], 0.0) - p["again"] - p["dense"]
+    # all 0 = the grpo30s reward
+    if rw or bw or tw or aw:
+        r += rw * min(p["back"], BACK) / BACK - bw * p["bass"] - tw * p["beat"] + aw * (p["aria"] - real["aria"])
+    return r
 
 
-def make_long_tries(n, ckpt, out="dpo_longtries.pt"):
+def make_long_tries(n, ckpt, out="dpo_longtries.pt", seed=8):
     tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
     model = load_model(ckpt).to(torch.bfloat16).eval()
+    # plain aria scores each try without the prefix, it's never seen one
+    base =AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, trust_remote_code=True).to("cuda", torch.bfloat16).eval()
     metric = ContinuityMetric.from_checkpoint(device="cuda")
 
     cfg = {**CFG, "full_context": True, "motif_len": 14, "target_seconds": 6.0, "fresh": True}
@@ -209,7 +247,7 @@ def make_long_tries(n, ckpt, out="dpo_longtries.pt"):
         cfg["context_seconds"] = CTX
     pieces = load_pieces(ROOT, os.path.join(ROOT, "maestro-v3.0.0.csv"), "train", os.path.join(DATA, "token-cache-train.pkl"))
     relength_motifs(pieces, 14, True, seconds=3)
-    rng = random.Random(8)
+    rng = random.Random(seed)
     wins, tried, start = [], 0, time.time()
 
     while tried < n:
@@ -244,12 +282,17 @@ def make_long_tries(n, ckpt, out="dpo_longtries.pt"):
                     done[i] = True
 
         tries = [(long_reward(metric, ctx, x[len(ctx):], m), c) for x, c in zip(notes, chunks)]
+        for p, c in tries:
+            if not p["few"]:
+                p["aria"] = try_logp(base, torch.zeros(0, dtype=torch.long), c) / sum(len(ch["target"]) for ch in c)
         real = segs(metric, [list(x) for x in piece["raw"]], w["cut"])
         wins.append({"prefix": prefix, "tries": tries, "real": real})
         if tried % 25 == 0:
             ok = [p for w in wins[-25:] for p, _ in w["tries"] if not p["few"]]
             print(f"{tried} windows, {len(ok)}/{25 * TRIES} tries long enough, consistency {sum(p['cons'] for p in ok) / max(len(ok), 1):.3f}, "
-                  f"diversity {sum(p['div'] for p in ok) / max(len(ok), 1):.3f}, hit {sum(p['hit'] for p in ok) / max(len(ok), 1):.2f}, {(time.time() - start) / tried:.1f}s/window", flush=True)
+                  f"diversity {sum(p['div'] for p in ok) / max(len(ok), 1):.3f}, hit {sum(p['hit'] for p in ok) / max(len(ok), 1):.2f}, "
+                  + ", ".join(f"{k} {sum(p[k] for p in ok) / max(len(ok), 1):.2f}" for k in ("back", "bass", "beat", "aria"))
+                  + f", {(time.time() - start) / tried:.1f}s/window", flush=True)
             torch.save(wins, out)
     torch.save(wins, out)
     print(f"saved {len(wins)} windows", flush=True)
@@ -277,9 +320,10 @@ def try_logp(model, prefix, chunks, w=None):
 
 
 if __name__ == "__main__":
-    # python -m training.make_tries longtries <n windows> <checkpoint> <out.pt> [ctx30]
+    # python -m training.make_tries longtries <n windows> <checkpoint> <out.pt> [ctx30] [seed9]
     # python -m training.make_tries tries <n windows> <checkpoint>
+    # seed picks the windows, 8 made grpo_tries_run3, round 2 uses 9 so it gets new ones
     if sys.argv[1] == "longtries":
-        make_long_tries(int(sys.argv[2]), sys.argv[3], sys.argv[4])
+        make_long_tries(int(sys.argv[2]), sys.argv[3], sys.argv[4], next((int(a[4:]) for a in sys.argv if a.startswith("seed")), 8))
     else:
         make_tries(int(sys.argv[2]), sys.argv[3])

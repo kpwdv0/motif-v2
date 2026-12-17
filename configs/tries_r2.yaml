@@ -1,0 +1,4 @@
+# round 2 tries from grpo30s on new windows
+stage: tries
+name: tries_r2
+args: [longtries, 800, checkpoint_grpo30s.pt, grpo_tries_r2.pt, ctx30, seed9]

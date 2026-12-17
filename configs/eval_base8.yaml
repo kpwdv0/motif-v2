@@ -1,0 +1,5 @@
+# plain aria with the study settings
+stage: eval
+name: base_8x120
+args: [base, 8, 4, full, long, exact, fitkey, retry, kick, pitch, batch, secs3, len120, n8, ctx30, steady4]
+score: true
