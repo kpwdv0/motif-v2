@@ -50,7 +50,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 #roll thead th { padding: 0 0 4px; text-align: left; font-weight: 600; }
 .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--pink); pointer-events: none; }
 
-#live { width: 100%; height: 240px; display: block; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
+#live { width: 100%; height: clamp(260px, 45vh, 400px); display: block; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
 #playing { font-size: 20px; font-weight: 600; min-height: 1.45em; }
 #playing.motif { color: var(--pink); }
 .motifs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 640px; }
@@ -159,7 +159,14 @@ function show(s) {
 
 $("code").oninput = () => $("codeNext").disabled = !$("code").value.trim()
 $("code").onkeydown = e => { if (e.key == "Enter" && $("code").value.trim()) $("codeNext").click() }
-$("codeNext").onclick = () => { Tone.start(); startDraw(1) }
+let first = null
+$("codeNext").onclick = async () => {
+  Tone.start()
+  const r = await (await fetch("/order?code=" + encodeURIComponent($("code").value.trim()))).json()
+  if (r.error) return say(r.error, "sayCode")
+  first = r.first
+  startDraw(1)
+}
 
 // 2 bars of 16th notes. 96 bpm is the slowest that still fits the server's 5 s limit
 let grid = [], bpm = 100
@@ -340,8 +347,8 @@ function toPlay() {
 const played = new Set()
 function sayPlay() {
   const t = running ? `system ${sys} is playing. bring in a motif whenever you like, and switch as often as you want`
-    : !played.size ? "start the system you were told to start first"
-    : played.size == 1 ? "that one is done. when you're told to, start the other system"
+    : !played.size ? `start with system ${first}`
+    : played.size == 1 ? `that one is done. when you're ready, start system ${first == "A" ? "B" : "A"}`
     : "all done, thank you!"
   home.sayPlay = t
   $("sayPlay").textContent = t
@@ -353,7 +360,9 @@ let running = false, begun = false, paused = false, off = 0, pauseAt = 0, ready 
 let hit = new Map(), seen = 0, sys = null
 
 const now = () => !begun ? 0 : paused ? pauseAt : Tone.now() - off
-const post = (path, d) => fetch(path, { method: "POST", body: JSON.stringify(d) }).then(r => r.json())
+// the server only lets the page that started a session see or change it
+let token = ""
+const post = (path, d) => fetch(path, { method: "POST", headers: { "X-Session": token }, body: JSON.stringify(d) }).then(r => r.json())
 
 setInterval(() => {
   if (!running || paused) return
@@ -369,29 +378,75 @@ setInterval(() => {
     off += m - ready
     m = ready
   }
-  while (next < notes.length && notes[next][0] <= m) {
+  // notes get booked on the audio clock a bit early, starting them on this 20 ms timer made the rhythm wobble
+  while (next < notes.length && notes[next][0] <= Math.min(m + 0.15, ready)) {
     if (hit.get(next) > 0) heard(hit.get(next))
     const [a, b, p, v] = notes[next++]
-    piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), Tone.now(), v / 127)
+    piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), Math.max(off + a, Tone.now()), v / 127)
   }
 }, 20)
 
-// scrolling roll of the last SHOW seconds, the pink line on the right is now
+// scrolling roll of the last SHOW seconds zoomed to the notes on it, the pink line on the right is now
+const view = { lo: 48, hi: 84 }, KEYS = 36, spans = [], isBlack = p => [1, 3, 6, 8, 10].includes(p % 12)
 function liveDraw() {
   if (step == "play") {
     const [g, w, h] = fit($("live"))
     g.clearRect(0, 0, w, h)
-    const t = now(), x = s => w - 30 - (t - s) / SHOW * (w - 40)
-    const ink = css("--ink"), pink = css("--pink")
-    for (let i = 0; i < next; i++) {
-      const [a, b, p] = notes[i]
-      if (b < t - SHOW) continue
-      const on = hit.has(i)
-      g.fillStyle = on ? pink : ink
-      g.fillRect(x(a), h - (p - 21) / 88 * h - (on ? 3 : 2), Math.max(x(Math.min(b, t)) - x(a), 2), on ? 5 : 3)
+    const t = now(), right = w - 30, x = s => right - (t - s) / SHOW * (right - KEYS - 6)
+    const ink = css("--ink"), pink = css("--pink"), grey = css("--grey"), faint = css("--faint")
+
+    // the range slides toward the notes on screen, never under 2 octaves
+    let lo = 108, hi = 21
+    for (let i = 0; i < next; i++) if (notes[i][1] >= t - SHOW && notes[i][0] <= t) { lo = Math.min(lo, notes[i][2]); hi = Math.max(hi, notes[i][2]) }
+    if (lo > hi) { lo = 54; hi = 78 }
+    const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2 + 2, 12)
+    view.lo += (mid - half - view.lo) * 0.05
+    view.hi += (mid + half - view.hi) * 0.05
+    const row = h / (view.hi - view.lo + 1), y = p => h - (p - view.lo + 1) * row
+    const p0 = Math.floor(view.lo), p1 = Math.ceil(view.hi)
+
+    for (let p = p0; p <= p1; p++) {
+      if (isBlack(p)) { g.fillStyle = faint; g.fillRect(KEYS, y(p), w - KEYS, row) }
+      if (p % 12 == 0) { g.fillStyle = "#e3dfe1"; g.fillRect(KEYS, y(p) + row - 1, w - KEYS, 1) }
     }
+    g.fillStyle = css("--pinkbg")
+    for (const [a, b] of spans) if (b >= t - SHOW && a <= t) g.fillRect(Math.max(x(a), KEYS), 0, x(Math.min(b, t)) - Math.max(x(a), KEYS), h)
+
+    // quiet notes are lighter, the ones sounding right now are full strength
+    const sounding = new Map()
+    for (let i = 0; i < next; i++) {
+      const [a, b, p, v] = notes[i]
+      if (b < t - SHOW || a > t) continue
+      const on = hit.has(i), ringing = b > t
+      if (ringing) sounding.set(p, on || !!sounding.get(p))
+      g.globalAlpha = on || ringing ? 1 : 0.3 + 0.5 * v / 127
+      g.fillStyle = on ? pink : ink
+      const a1 = Math.max(x(a), KEYS)
+      g.fillRect(a1, y(p) + (on ? 0 : row * 0.15), Math.max(x(Math.min(b, t)) - a1, 3), on ? row : row * 0.7)
+    }
+    g.globalAlpha = 1
+
+    // keyboard, a key lights up while it sounds (pink when it's the motif)
+    g.fillStyle = "#fff"
+    g.fillRect(0, 0, KEYS, h)
+    g.font = "10px ui-monospace, Menlo, monospace"
+    for (let p = p0; p <= p1; p++) {
+      const s = sounding.get(p)
+      if (isBlack(p)) {
+        g.fillStyle = s === undefined ? ink : s ? pink : grey
+        g.fillRect(0, y(p) + 1, KEYS * 0.6, row - 2)
+      } else {
+        if (s !== undefined) { g.fillStyle = s ? pink : grey; g.fillRect(0, y(p), KEYS, row) }
+        g.fillStyle = "#d5d0d3"
+        g.fillRect(0, y(p) + row - 1, KEYS, 1)
+        if (p % 12 == 0 && row >= 5) { g.fillStyle = s === undefined ? grey : "#fff"; g.fillText("C" + (p / 12 - 1), KEYS - 20, y(p) + row / 2 + 3.5) }
+      }
+    }
+    g.fillStyle = ink
+    g.fillRect(KEYS, 0, 1, h)
+
     g.fillStyle = pink
-    g.fillRect(w - 30, 0, 2, h)
+    g.fillRect(right, 0, 2, h)
     g.font = "12px ui-monospace, Menlo, monospace"
     for (const [s, k] of marks) {
       if (s < t - SHOW) continue
@@ -409,7 +464,7 @@ liveDraw()
 
 // same check as strictstuff find_runs so the pink matches the motif plays number
 function scan() {
-  const k = using, m = k && slots[k].notes, from = marks.length ? marks[marks.length - 1][0] : 0
+  const k = using, m = k && (slots[k].fitted || slots[k].notes), from = marks.length ? marks[marks.length - 1][0] : 0
   const len = m ? m[m.length - 1][0] - m[0][0] : 0
   while (seen < notes.length && (!m || notes[seen][0] + len + 0.5 <= ready)) {
     const i0 = seen++
@@ -427,7 +482,21 @@ function scan() {
       if (best >= 0) { run.push(best); last = notes[best][0]; owed = 0 }
     }
     // 0 marks a pink note, the motif number marks the first one so the box can light up right when it plays
-    if (run.length >= Math.max(3, 0.6 * m.length)) run.forEach((i, j) => hit.set(i, j ? 0 : k))
+    if (run.length >= Math.max(3, 0.6 * m.length)) {
+      run.forEach((i, j) => hit.set(i, j ? 0 : k))
+      spans.push([notes[i0][0], Math.max(...run.map(i => notes[i][1]))])
+    }
+  }
+}
+
+// the server marks the motif notes it put in (5th number), each time through gets its own pink band
+let marked = 0
+function mark() {
+  for (; marked < notes.length; marked++) {
+    if (!notes[marked][4]) continue
+    const [a, b] = notes[marked], s = spans[spans.length - 1]
+    if (s && a - s[1] < 1) { s[1] = Math.max(s[1], b); hit.set(marked, 0) }
+    else { spans.push([a, b]); hit.set(marked, using || 0) }
   }
 }
 
@@ -439,12 +508,20 @@ function heard(k) {
 
 async function poll() {
   if (!running) return
-  const r = await (await fetch(`/poll?since=${notes.length}&play=${now()}`)).json()
+  const r = await (await fetch(`/poll?since=${notes.length}&play=${now()}`, { headers: { "X-Session": token } })).json()
+  if (r.error && r.on === undefined) {
+    say(r.error, "sayPlay")
+    return setTimeout(poll, 1000)
+  }
   notes.push(...r.notes)
   ready = r.ready
-  scan()
-  if (!r.on) finish()
-  else setTimeout(poll, 200)
+  // servers without place don't mark anything, then the motif gets found by matching
+  if (r.marks) mark()
+  else scan()
+  if (!r.on) {
+    finish()
+    if (r.error) say("something went wrong and this system stopped. please tell the researcher", "sayPlay")
+  } else setTimeout(poll, 200)
 }
 
 function controls(on) {
@@ -471,12 +548,21 @@ async function start(s) {
   b.disabled = true
   b.textContent = "starting..."
   const r = await post("/start", { code: $("code").value.trim(), system: s })
-  b.disabled = false
+  // someone else's session is still going, this one starts by itself when it ends
+  if (r.busy) {
+    b.textContent = "waiting..."
+    $("startA").disabled = $("startB").disabled = true
+    home.sayPlay = $("sayPlay").textContent = "someone else is in a session right now. keep this page open, it starts by itself when they're done"
+    setTimeout(() => start(s), 3000)
+    return
+  }
+  $("startA").disabled = $("startB").disabled = false
   b.textContent = "start system " + s
   if (r.error) return say(r.error, "sayPlay")
+  token = r.token
   sys = s
   running = true; begun = false; paused = false; ready = 0; stalled = 0; notes = []; next = 0; marks = []
-  hit = new Map(); seen = 0
+  hit = new Map(); seen = 0; marked = 0; spans.length = 0
   $("pause").textContent = "pause"
   controls(true)
   showUsing(null)
@@ -488,8 +574,9 @@ $("startB").onclick = () => start("B")
 
 function press(k) {
   const m = k == "none" ? null : slots[k].notes
-  post("/press", { slot: k, how: k == "none" ? null : slots[k].how, motif: m, t: now() }).then(r => {
+  post("/press", { slot: k, how: k == "none" ? null : slots[k].how, bpm: k == "none" ? null : slots[k].bpm, motif: m, t: now() }).then(r => {
     if (r.error) return say(r.error, "sayPlay")
+    if (r.motif) slots[k].fitted = r.motif
     marks.push([now(), k])
     showUsing(k == "none" ? null : k)
     say(k == "none" ? "no motif, the music goes on by itself" : `motif ${k} is on, it comes in within a few seconds`, "sayPlay")
