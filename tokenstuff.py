@@ -852,7 +852,7 @@ def boosted(model, x, cache, n, b):
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0):
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, fine=False, force=None, calm=0.0, busy=1.0, under=0.0, sung=None):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
     g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria).
@@ -863,12 +863,16 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
     except right after a note from the motif, then its onset and dur get the full push so the motif keeps its rhythm.
     steady = onsets off the beat of the last 8 s lose up to this much, so the tempo doesn't drift.
     n = this many tries side by side in one batch, gives back a list of them instead of one.
-    boost = added to the attention scores on the motif prefix in the runs that push toward a motif (see boosted), 0 is off"""
+    boost = added to the attention scores on the motif prefix in the runs that push toward a motif (see boosted), 0 is off
+    force = notes [start, end, pitch, velocity] (same clock as melody) that go in when the music gets to them, the model plays around them. n=1 only
+    calm = once the last 3 s has over 1.3x busy notes/s, onsets sooner than one note at busy's pace after the last one lose up to this much
+    under = while a motif note from sung ([start, end, pitch, ...] same clock) sounds, notes a half step, tritone or major 7th off it lose this much, a whole step or minor 7th half"""
     # no early return when every g is 0, hf generate would sample with its own top k and the chunks wouldn't match
     parts = [(m, g) for m, g in parts if g != 0]
 
     end = melody[-1][0]
-    context = [n for n in melody if n[0] > end - cfg["context_seconds"]]
+    # same 600 note cap as run's ctx, or new_notes decodes with a different start and every note lands shifted
+    context = [n for n in melody if n[0] > end - cfg["context_seconds"]][-600:]
     device = next(model.parameters()).device
     window = {"context": torch.tensor(notes_to_ids(context, tokenizer)), "target": torch.zeros(0, dtype=torch.long)}
 
@@ -905,15 +909,37 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         seqs = [[pitch_of[i] for i in window["context"].tolist() if i in pitch_of] for _ in range(n)]
         pens = [dry_penalty(seqs[0], dry)] * n
 
-    if steady:
+    if steady or force or calm or under:
         # lock = (step, phase from time 0) taken from the real opening, so the beat can't slowly drift along with the music
         grid = beat_grid(context) if lock is None else (lock[0], (lock[1] - context[0][0]) % lock[0])
+        # fine = quarter beats are on the grid too, drawn motifs are mostly 16th notes
+        if fine and grid:
+            grid = (grid[0] / 2, grid[1])
         vocab = tokenizer.get_vocab()
         on_ids = torch.tensor([i for k, i in vocab.items() if isinstance(k, tuple) and k[0] == "onset"], device=device)
         on_ms = torch.tensor([k[1] for k, i in vocab.items() if isinstance(k, tuple) and k[0] == "onset"], device=device)
         tok_of = {i: k for k, i in vocab.items()}
         seg = [5000 * window["context"].tolist().count(vocab["<T>"])] * n
         last = [None] * n
+        # onsets in ms on seg's clock, for calm
+        prev = [(context[-1][0] - context[0][0]) * 1000] * n
+        ons_at = [[(x[0] - context[0][0]) * 1000 for x in context if x[0] > end - 3] for _ in range(n)]
+        if force:
+            # a bit before the last note is fine, a lower note of its own can end a chunk right before the motif note goes in
+            # the last number is where it was meant to go, it can only move 30 ms from there
+            todo = [list(f) + [f[0]] for f in force if f[0] >= context[-1][0] - 0.035]
+            keys = [k for k in vocab if isinstance(k, tuple)]
+            vels = sorted({k[2] for k in keys if k[0] == "piano"})
+            ons = sorted(k[1] for k in keys if k[0] == "onset")
+            durs = sorted(k[1] for k in keys if k[0] == "dur")
+            near = lambda xs, x: min(xs, key=lambda y: abs(y - x))
+            put = [None] * n  # (onset on seg's clock, pitch) of the last forced note
+
+    if under and sung:
+        pitch_of = pitch_tokens(tokenizer)
+        pids = torch.tensor(list(pitch_of), device=device)
+        pcs = torch.tensor([pitch_of[i] % 12 for i in pitch_of], device=device)
+        clash = torch.tensor([0, 1, 0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, 1], device=device) * under
 
     if bass and want:
         # notes below g3 get pushed up when the last 40 notes have less left hand than the real opening had (want),
@@ -960,18 +986,78 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                 ok = low < logits.shape[-1]
                 logits[r, low[ok]] += bass * short
 
+        if under and sung:
+            ok = pids < logits.shape[-1]
+            for r in range(n):
+                t = context[0][0] + prev[r] / 1000
+                on = [x[2] for x in sung if x[0] - 0.05 <= t < x[1]]
+                if on:
+                    cost = torch.stack([clash[(p - pcs) % 12] for p in on]).max(0).values
+                    logits[r, pids[ok]] -= cost[ok]
+
+        if calm:
+            ok = on_ids < logits.shape[-1]
+            for r in range(n):
+                over = len([a for a in ons_at[r] if a > prev[r] - 3000]) / 3 / busy - 1.3
+                if over > 0:
+                    gap = (seg[r] + on_ms - prev[r]).clamp(min=0)
+                    cost = calm * min(over, 1.0) * (1 - gap / (1000 / busy)).clamp(min=0)
+                    logits[r, on_ids[ok]] -= cost[ok]
+
         nxt = pick(logits, temperature, min_p)
+        feed = nxt
         for r, x in enumerate(nxt[:, 0].tolist()):
             if done[r]:
                 continue
+            if force and todo:
+                k = tok_of.get(x)
+                t = seg[r] + 5000 if k == "<T>" else seg[r] + k[1] if isinstance(k, tuple) and k[0] == "onset" else None
+                when = context[0][0] + t / 1000 if t is not None else None
+                pk = tok_of.get(res[r][-1]) if res[r] else None
+                below = k != "<T>" and isinstance(pk, tuple) and pk[0] == "piano" and pk[1] < todo[0][2]
+                if when is not None and abs(when - todo[0][-1]) <= 0.03 and below:
+                    # aria lists notes that start together low to high, so its own lower note right at the motif note stays
+                    # and the motif note goes in after it on the same onset, same order as everything it learned from
+                    todo[0][0] = when
+                elif when is not None and when >= todo[0][0] - 0.005:
+                    # it wants to go past the next forced note, so its note gets taken back and the forced one goes in first
+                    if k != "<T>":
+                        res[r].pop()
+                        for c in caches:
+                            c.crop(c.get_seq_length() - 1)
+                    ids, t0 = [], todo[0][0]
+                    while todo and todo[0][0] <= t0 + 0.01:
+                        a, b, p, v = todo.pop(0)[:4]
+                        ms = max((a - context[0][0]) * 1000, prev[r]) - seg[r]
+                        while ms >= 5000:
+                            ids.append(vocab["<T>"])
+                            seg[r] += 5000
+                            ms -= 5000
+                        last[r] = near(ons, max(ms, 0))
+                        prev[r] = seg[r] + last[r]
+                        ons_at[r].append(prev[r])
+                        ids += [vocab[("piano", p, near(vels, v))], vocab[("onset", last[r])], vocab[("dur", near(durs, (b - a) * 1000))]]
+                        put[r] = (prev[r], p)
+                    res[r] += ids
+                    feed = torch.tensor([ids], device=device)
+                    continue
+            if force and put[r]:
+                k = tok_of.get(x)
+                pk = tok_of.get(res[r][-1]) if res[r] else None
+                if isinstance(k, tuple) and k[0] == "onset" and seg[r] + k[1] == put[r][0] and isinstance(pk, tuple) and pk[0] == "piano" and pk[1] < put[r][1] and ("onset", k[1] + 10) in vocab:
+                    # a lower note on the same onset after the forced one is out of aria's order, 10 ms later keeps the note it picked
+                    x = vocab[("onset", k[1] + 10)]
+                    feed = torch.tensor([[x]], device=device)
             res[r].append(x)
-            if steady:
+            if steady or force or calm or under:
                 k = tok_of.get(x)
                 if k == "<T>":
                     seg[r] += 5000
                     last[r] = None
                 elif isinstance(k, tuple) and k[0] == "onset":
                     last[r] = k[1]
+                    prev[r] = seg[r] + k[1]
+                    ons_at[r].append(prev[r])
             if pitch_only and pitch_of.get(x) in mine:
                 follow[r] = 2
             if bass and want and x in bass_of:
@@ -983,6 +1069,6 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         if all(done):
             break
 
-        outs = [boosted(mod, nxt, c, k, boost) for mod, c, k in zip(models, caches, lens)]
+        outs = [boosted(mod, feed, c, k, boost) for mod, c, k in zip(models, caches, lens)]
 
     return res[0] if n == 1 else res

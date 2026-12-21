@@ -53,7 +53,7 @@ def live(model, tok, cfg, ctx, motifs, presses, seed, length=LENGTH):
                 cued.append((gen0 + p, k))
                 plan[-1:] = [(t, plan[-1][1], plan[-1][2]), (length, [] if k is None else [(motifs[k], 1)], str(k))]
             if t - play <= AHEAD:
-                return
+                return t - play
             time.sleep(0.02)
 
     notes, gen_start, chunks = run(model, tok, cfg, ctx, plan, seed, timed=True, wait=wait)
