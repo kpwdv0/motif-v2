@@ -34,6 +34,9 @@ SEG = 10.0
 # ctx30 = tries and training with 30 s of context, for checkpoint_mixed30
 CTX = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
 PER = 2 if CTX else 6
+# placed = the motif goes into the context as the melody first, like the study, and the reward is for bringing it back
+PLACED = "placed" in sys.argv
+SAVE = "dpo_placedtries.pt" if PLACED else "dpo_longtries.pt"
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 
@@ -185,6 +188,16 @@ def long_reward(metric, ctx, new, m):
 
     hit = max(0.0, 1 - (starts[0] - t0) / 6) if starts else 0.0
     again = sum(0.5 < b - a < REST for a, b in zip(starts, starts[1:]))
+    if PLACED:
+        # any key, and most of it is enough so changed versions count too. returns closer than 2 s are one return
+        # every note at the same pitch is just a copy, that gets half
+        back, got = [], 0
+        for r in sorted(find_runs(notes, m, True), key=lambda r: min(notes[i][0] for i in r)):
+            a = min(notes[i][0] for i in r)
+            if a > t0 + 1 and (not back or a - back[-1] >= 2):
+                back.append(a)
+                got += 0.5 if len(r) == len(m) and notes[r[0]][2] == m[0][2] else 1
+        hit, again = min(got, 3) / 3, 0
     ratio = len(new) / max(max(n[0] for n in new) - t0, 1.0) / (len(ctx) / max(t0 - ctx[0][0], 1.0))
     # too sparse is punished too, grpo run 1 got its consistency up by playing half as many notes
     dense = 2 * min(max(ratio - DENSE, 0.0) + 4 * max(SPARSE - ratio, 0.0), 1.0)
@@ -222,6 +235,10 @@ def make_long_tries(n, ckpt):
         m = [tuple(x) for x in w["motif_cands"][0]]
         prefix = with_motifs(w, [m], tok)["prefix"]
         ctx = [list(x) for x in w["context_notes"]]
+        if PLACED:
+            v = sorted(x[3] for x in ctx)[len(ctx) // 2]
+            at = ctx[-1][0] + 0.25 - m[0][0]
+            ctx = sorted(ctx + [[a + at, b + at, p, v] for a, b, p, *_ in m])
         t0 = ctx[-1][0]
         notes = [list(ctx) for _ in range(TRIES)]
         chunks = [[] for _ in range(TRIES)]
@@ -251,13 +268,13 @@ def make_long_tries(n, ckpt):
             ok = [p for w in wins[-25:] for p, _ in w["tries"] if not p["few"]]
             print(f"{tried} windows, {len(ok)}/{25 * TRIES} tries long enough, consistency {sum(p['cons'] for p in ok) / max(len(ok), 1):.3f}, "
                   f"diversity {sum(p['div'] for p in ok) / max(len(ok), 1):.3f}, hit {sum(p['hit'] for p in ok) / max(len(ok), 1):.2f}, {(time.time() - start) / tried:.1f}s/window", flush=True)
-            torch.save(wins, "dpo_longtries.pt")
-    torch.save(wins, "dpo_longtries.pt")
+            torch.save(wins, SAVE)
+    torch.save(wins, SAVE)
     print(f"saved {len(wins)} windows", flush=True)
 
 
 def make_long_pairs(hw, cw, dw):
-    wins = torch.load("dpo_longtries.pt", weights_only=False)
+    wins = torch.load(SAVE, weights_only=False)
     reals = [w["real"] for w in wins if w["real"]]
     real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")}
     print(f"real music over {len(reals)} windows: consistency {real['cons']:.3f}, diversity {real['div']:.3f}", flush=True)
@@ -351,7 +368,7 @@ def train(ckpt, out, lr=1e-6):
 
 
 def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
-    wins = torch.load("dpo_longtries.pt", weights_only=False)
+    wins = torch.load(SAVE, weights_only=False)
     reals = [w["real"] for w in wins if w["real"]]
     real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")}
     random.Random(0).shuffle(wins)
