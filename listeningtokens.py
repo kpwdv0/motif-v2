@@ -55,8 +55,12 @@ FAR_BASE = "farbase" in sys.argv[4:]  # with far, plain aria does that long run 
 DRY = 0.0  # like dry1, copy penalty on pitches so it doesn't loop what it just played, only after the motif came out once in this part
 STEADY = 0.0  # like steady2, onsets off the beat the music has right now get pushed down so the tempo stays straight
 FITTEMPO = "fittempo" in sys.argv[4:]  # stretch a drawn motif so its beat is the music's beat, and steady allows 16ths while one is on
+SYNC = "sync" in sys.argv[4:]  # while the motif plays the model only plays chords with it or on the beat, see generate_mix
+OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note is at the top line, so it sits over the music not in it
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
+AHEAD = "ahead" in sys.argv[4:]
+CUEG = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("cueg")), 0.0)  # with ahead, extra push toward what the cue changes (with cue - same motif without), for 6 s after a press  # a press puts a cue where the music is up to and the model brings the motif in itself about 2 s later
 PLACE = "place" in sys.argv[4:]  # the motif goes in as the melody on the next beat and the model plays around it, again every AGAIN s
 AGAIN = 1e9 if "once" in sys.argv[4:] else 8.0  # once = only when it's pressed, to see if the model brings it back by itself
 CUE = "cue" in sys.argv[4:]  # with place, no clock: it goes in after the try where the model expects it most (see cue_scores), at least every CUE_HI s
@@ -69,6 +73,7 @@ EVEN = "even" in sys.argv[4:]  # with place, chunks with nothing forced get 4 tr
 LOCK = "lock" in sys.argv[4:]  # with steady, keep the beat of the real opening the whole time instead of measuring it again each chunk
 BASS = 0.0  # bass2 = push the left hand back toward how much of it the real opening had (see generate_mix)
 UNDER = 0.0  # like under2, with place the model's notes under a motif note stay off the harshest clashes with it (see generate_mix)
+BELOW = 0.0  # like below3, with place the model stays under the motif while it plays (see generate_mix)
 CALM = 0.0  # like calm2, pushes the next note later while it's way busier than the real opening (see generate_mix)
 BOOST = 0.0  # like boost2, for BOOST_SECS after a motif comes on the model looks harder at the motif in the prefix (keshav's idea, no training)
 for a in sys.argv[4:]:
@@ -80,6 +85,8 @@ for a in sys.argv[4:]:
         CALM = float(a[4:] or 2)
     if a.startswith("under"):
         UNDER = float(a[5:] or 2)
+    if a.startswith("below"):
+        BELOW = float(a[5:] or 3)
     if a.startswith("steady"):
         STEADY = float(a[6:] or 1)
     if a.startswith("bass"):
@@ -188,18 +195,6 @@ def scale_of(notes):
     return {pc for pc, _ in weight.most_common(7)}
 
 
-def in_scale(notes, m, d):
-    # the motif moved a step up (d=1) or down (d=-1) along the scale, so the shape stays but it's not the same notes
-    scale = scale_of(notes)
-    res = []
-    for s, e, p in m:
-        q = p + d
-        while q % 12 not in scale and abs(q - p) < 3:
-            q += d
-        res.append((s, e, q))
-    return res
-
-
 @torch.no_grad()
 def cue_scores(model, tok, cfg, m, seqs, forms):
     """for each try (seqs = the music with that try on the end), each form put on the next beat after it:
@@ -233,13 +228,17 @@ def cue_scores(model, tok, cfg, m, seqs, forms):
     return res, at
 
 
-def fit_key(notes, m):
+def keys(notes, m, n=1):
+    # the n moves that put the most of the motif in the key, ties go to the smallest move
+    scale = scale_of(notes)
+    return sorted(range(-6, 6), key=lambda k: (-sum((p + k) % 12 in scale for s, e, p in m), abs(k)))[:n]
+
+
+def fit_key(notes, m, k=None):
     # move the motif so most of it lands in the key
     end = notes[-1][0]
-    scale = scale_of(notes)
-
-    # ties go to the smallest move
-    k = max(range(-6, 6), key=lambda k: (sum((p + k) % 12 in scale for s, e, p in m), -abs(k)))
+    if k is None:
+        k = keys(notes, m)[0]
     if TOP:
         # highest note of each onset in the last 8 s is the top line, the motif's middle goes to the octave nearest its middle
         tops = {}
@@ -249,6 +248,10 @@ def fit_key(notes, m):
         if tops:
             top = sorted(tops.values())[len(tops) // 2]
             k += 12 * round((top - sum(p for s, e, p in m) / len(m) - k) / 12)
+            # bass-only onsets pull the middle down, so for over it's the top fifth of onsets
+            hi = sorted(tops.values())[int(len(tops) * 0.8)]
+            while OVER and min(p for s, e, p in m) + k < hi - 2 and max(p for s, e, p in m) + k + 12 <= 103:
+                k += 12
         while max(p for s, e, p in m) + k > 108:
             k -= 12
         while min(p for s, e, p in m) + k < 21:
@@ -368,6 +371,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
     alone = {id(m): m for st in steps for m in singles(st) if len(singles(st)) == 1}
     ahead = None
     queue, owner, said, sung = [], None, {}, []  # for place: motif notes still to go in, whose they are, when each motif last started
+    cue_at = {}
     seen = []  # for cue, best score of each chunk that got scored, all motifs together since each press is a new one
 
     for i in range(100000 if timed else len(plan)):
@@ -400,6 +404,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         for m in now:
             if not any(m is x for x in was_on):
                 came_on[id(m)] = notes[-1][0]
+                cue_at[id(m)] = notes[-1][0]
         gone = [(m, t) for m, t in gone if notes[-1][0] - t < 6 and not any(m is x for x in now)]
         gone += [((moved[id(m)][0] if FITKEY else m), notes[-1][0]) for m in was_on if not any(m is x for x in now)]
         was_on = now
@@ -466,13 +471,23 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             # the model knows the motif from the prefix but isn't pushed toward it, that's what made it sound random
             parts = [(m, 1.0) for m, g in parts if g > 0]
 
+        cues = None
+        if AHEAD and (SPACE or FADE):
+            of = {id(moved[id(o)][0] if FITKEY else o): cue_at[id(o)] for o in now if not is_pair(o)}
+            cues = [of.get(id(m)) for m, g in parts]
+            if CUEG:
+                on = [c is not None and g > 0 and notes[-1][0] - c < 6 for (m, g), c in zip(parts, cues)]
+                extra = [(m, -CUEG) for (m, g), x in zip(parts, on) if x]
+                parts = [(m, g + CUEG if x else g) for (m, g), x in zip(parts, on)] + extra
+                cues = cues + [None] * len(extra)
+
         best = None
         # under a second of music left to play, 4 tries at once would make it run out
         k = TRIES if (RETRY or KICK) and now and not PLACE and (ahead is None or ahead > 1) else 1
         if (EVEN and force is None or bar is not None) and (ahead is None or ahead > 1):
             k = TRIES
         if BATCH and (SPACE or FADE):
-            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
         cands = []
         for tries in range(k):
             if FAIR and not BATCH:
@@ -480,7 +495,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             if BATCH and (SPACE or FADE):
                 gen = gens[tries] if k > 1 else gens
             elif SPACE or FADE:
-                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
             else:
                 gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH, temperature=TEMP)
             new = new_notes(tok, ctx, gen)
@@ -504,12 +519,13 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         if bar is not None and any(cands):
             m = singles(motifs)[0]
             ok = [c for c in cands if c]
-            forms = [m, in_scale(notes, m, 1), in_scale(notes, m, -1)]
+            # the key gets picked again every time it comes back, the music moves around. the model picks from the 3 that fit best
+            forms = [fit_key(notes, now[0], k)[0] for k in keys(notes, now[0], 3)] if FITKEY else [m]
             cue, at = cue_scores(model, tok, cfg, m, [notes + c for c in ok], forms)
             j = max(range(len(ok)), key=lambda j: max(cue[j]))
             seen.append(max(cue[j]))
             if max(cue[j]) >= bar:
-                f = max(range(3), key=lambda f: cue[j][f])
+                f = max(range(len(forms)), key=lambda f: cue[j][f])
                 new, tries = ok[j], cands.index(ok[j])
                 queue = put(forms[f], at[j], notes + new)
                 owner, said[id(now[0])] = id(now[0]), at[j]

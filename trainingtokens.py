@@ -20,6 +20,9 @@ from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, make_eval_
 # secs3 = motifs of any length that last about 3 s and fit in two octaves, instead of all the same note count (needs exact)
 # cues = a cue token before every spot a motif starts, so it can be started live
 # attn0.2 = also train a few heads to look at the prefix note each motif note copies, with that weight
+# lead2 = with cues, the cue goes about 2 s before the motif instead of right at it, so live it comes in after a lead in
+# clear = only spots where the motif is the top line and as loud as what's under it
+# from=checkpoint_x.pt = start from that checkpoint instead of plain aria
 
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
@@ -46,6 +49,8 @@ def load_model(ckpt=None):
 if __name__ == "__main__":
     mode = sys.argv[1]
     base_cfg = {**CFG, "full_context": "full" in sys.argv, "cues": "cues" in sys.argv}
+    base_cfg["clear"] = "clear" in sys.argv
+    base_cfg["lead"] = next((float(a[4:]) for a in sys.argv if a.startswith("lead") and a[4:]), 0.0)
 
     # long = 14 note motifs and 6 s targets instead of 7 and 2
     if "long" in sys.argv:
@@ -68,13 +73,14 @@ if __name__ == "__main__":
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues") and not a.startswith(("secs", "ctx"))]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues", "clear") and not a.startswith(("secs", "ctx", "lead"))]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}
 
             for k, r in res[name].items():
-                print(f"{name:32} {k:6}  motifs {r['motifs']:.3f}  none {r['none']:.3f}  wrong {r['wrong']:.3f}  shifted {r['shifted']:.3f}", flush=True)
+                cue = f"  no cue {r['nocue']:.3f}" if "nocue" in r else ""
+                print(f"{name:32} {k:6}  motifs {r['motifs']:.3f}  none {r['none']:.3f}  wrong {r['wrong']:.3f}  shifted {r['shifted']:.3f}{cue}", flush=True)
 
             del model
             torch.cuda.empty_cache()
@@ -90,6 +96,9 @@ if __name__ == "__main__":
         if cfg["handover"] and cfg["target_seconds"] <= 2.5:
             print("handover does nothing with short targets, it needs long", flush=True)
         cfg["variations"] = "variations" in sys.argv
+        # cut0.9 / drop0.5 = more cuts right before a motif and fewer motifs dropped, so more examples have a cue in them
+        cfg["motif_cut_prob"] = next((float(a[3:]) for a in sys.argv if a.startswith("cut")), cfg["motif_cut_prob"])
+        cfg["motif_drop_max"] = next((float(a[4:]) for a in sys.argv if a.startswith("drop")), cfg["motif_drop_max"])
         cfg["attn"] = next((float(a[4:]) for a in sys.argv if a.startswith("attn")), 0.0)
         epochs = next((int(a[6:]) for a in sys.argv if a.startswith("epochs")), 2)
         print(cfg, epochs, flush=True)
@@ -98,7 +107,7 @@ if __name__ == "__main__":
         if cfg["motif_len"] != 7 or exact:
             relength_motifs(train_pieces, cfg["motif_len"], exact, cfg["variations"], tunes, secs)
             print(sum(len(v) for p in train_pieces for v in p.get("variations", {}).values()), "variation spots", flush=True)
-        model = load_model()
+        model = load_model(next((a[5:] for a in sys.argv if a.startswith("from=")), None))
         if ctx:
             # 30 s examples don't fit in 16 GB otherwise, it spilled into normal ram and ran 14x slower.
             # aria's own gradient_checkpointing_enable breaks on this torch, so each layer gets wrapped here
