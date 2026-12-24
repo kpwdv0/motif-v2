@@ -35,8 +35,14 @@ SEG = 10.0
 CTX = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
 PER = 2 if CTX else 6
 # placed = the motif goes into the context as the melody first, like the study, and the reward is for bringing it back
-PLACED = "placed" in sys.argv
-SAVE = "dpo_placedtries.pt" if PLACED else "dpo_longtries.pt"
+# clear = placed, but the reward only counts whole returns minus a scrambled copy's, how clearly they come out as the melody,
+# how well the notes under them fit, and it gets docked for density and for moving away from the starting model
+CLEAR = "clear" in sys.argv
+PLACED = "placed" in sys.argv or CLEAR
+SAVE = "dpo_cleartries.pt" if CLEAR else "dpo_placedtries.pt" if PLACED else "dpo_longtries.pt"
+GAP = 4.0  # seconds from one return to the next for both to count
+MOST = 9.0  # notes/s, over this the reward drops whatever the opening was
+KL = 1.0  # per token log prob over the starting model, taken off the reward
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 
@@ -207,6 +213,63 @@ def long_reward(metric, ctx, new, m):
     return {"few": False, "hit": float(hit), "again": int(again), "dense": float(dense), "ratio": float(ratio), **s}
 
 
+def returns(notes, m, t0):
+    # whole statements in any key after the placed one, at least GAP apart, up to 3
+    got = []
+    for r in sorted(find_runs(notes, m, True, keep=0.99), key=lambda r: min(notes[i][0] for i in r)):
+        a = min(notes[i][0] for i in r)
+        if a > t0 + 1 and (not got or a - min(notes[i][0] for i in got[-1]) >= GAP):
+            got.append(r)
+    return got[:3]
+
+
+def melody(notes, r):
+    # how much a statement is the melody: its notes are the top line when they start, and the rest of the music
+    # stays a minor 3rd or more under whatever motif note is sounding, so it isn't one more voice in the middle
+    mine = {id(notes[i]) for i in r}
+    ms = [notes[i] for i in r]
+    a, b = ms[0][0], max(x[1] for x in ms)
+    rest = [n for n in notes if id(n) not in mine and n[0] < b and n[1] > a]
+    top = sum(not any(n[2] > x[2] and n[0] <= x[0] + 0.03 and n[1] > x[0] + 0.03 for n in rest) for x in ms) / len(ms)
+    bad = 0
+    for n in rest:
+        on = [x[2] for x in ms if x[0] - 0.03 <= max(n[0], a) < x[1]]
+        bad += bool(on) and n[2] > min(on) - 3
+    return 0.5 * top + 0.5 * (1 - bad / max(len(rest), 1))
+
+
+def clear_reward(ctx, new, m):
+    t0 = ctx[-1][0]
+    span = max(n[0] for n in new) - t0 if new else 0
+    if len(new) < 5 or span < 2 * SEG:
+        return {"few": True}
+    notes = sorted(ctx + new)
+    real = returns(notes, m, t0)
+    # same rhythm and notes in another order, busy music finds that about as often as the real one by luck
+    ps = [p for a, b, p in m]
+    random.Random(str(m)).shuffle(ps)
+    sham = returns(notes, [(a, b, p) for (a, b, _), p in zip(m, ps)], t0)
+
+    # a return only counts all the way when it's the melody, squared so half of a melody is a quarter of the credit
+    mr, ms = [melody(notes, r) for r in real], [melody(notes, r) for r in sham]
+    fit = []
+    for r in real:
+        mine = {id(notes[i]) for i in r}
+        for i in r:
+            x = notes[i]
+            fit += [(x[2] - n[2]) % 12 in (0, 3, 4, 5, 7, 8, 9) for n in notes if id(n) not in mine and n[0] <= x[0] + 0.05 and n[1] > x[0]]
+    ratio = len(new) / max(span, 1.0) / (len(ctx) / max(t0 - ctx[0][0], 1.0))
+    dense = 2 * min(max(ratio - DENSE, 0.0) + 4 * max(SPARSE - ratio, 0.0), 1.0) + 2 * min(max(len(new) / span - MOST, 0.0) / 2, 1.0)
+    return {"few": False, "back": (sum(x * x for x in mr) - sum(x * x for x in ms)) / 3, "real": len(real), "sham": len(sham),
+            "clear": sum(mr) / max(len(mr), 1), "fit": sum(fit) / max(len(fit), 1) if fit else 0.0, "dense": float(dense), "ratio": float(ratio)}
+
+
+def clear_total(p, hw, cw, dw):
+    if p["few"]:
+        return -2.0
+    return hw * p["back"] + cw * p["clear"] + dw * p["fit"] - p["dense"]
+
+
 def long_total(p, hw, cw, dw, real):
     if p["few"]:
         return -2.0
@@ -261,11 +324,22 @@ def make_long_tries(n, ckpt):
                 if not new or notes[i][-1][0] - t0 >= LONG:
                     done[i] = True
 
-        tries = [(long_reward(metric, ctx, x[len(ctx):], m), c) for x, c in zip(notes, chunks)]
-        real = segs(metric, [list(x) for x in piece["raw"]], w["cut"])
-        wins.append({"prefix": prefix, "tries": tries, "real": real})
+        if CLEAR:
+            # notes and motif kept too, so the reward can change later without making the tries again
+            tries = [(clear_reward(ctx, x[len(ctx):], m), c) for x, c in zip(notes, chunks)]
+            wins.append({"prefix": prefix, "tries": tries, "real": None, "ctx": ctx, "notes": [x[len(ctx):] for x in notes], "motif": m})
+        else:
+            tries = [(long_reward(metric, ctx, x[len(ctx):], m), c) for x, c in zip(notes, chunks)]
+            real = segs(metric, [list(x) for x in piece["raw"]], w["cut"])
+            wins.append({"prefix": prefix, "tries": tries, "real": real})
         if tried % 25 == 0:
             ok = [p for w in wins[-25:] for p, _ in w["tries"] if not p["few"]]
+            if CLEAR:
+                avg = lambda k: sum(p[k] for p in ok) / max(len(ok), 1)
+                print(f"{tried} windows, {len(ok)}/{25 * TRIES} tries long enough, returns {avg('real'):.2f}, sham {avg('sham'):.2f}, clear {avg('clear'):.2f}, "
+                      f"fit {avg('fit'):.2f}, dense {avg('dense'):.2f}, {(time.time() - start) / tried:.1f}s/window", flush=True)
+                torch.save(wins, SAVE)
+                continue
             print(f"{tried} windows, {len(ok)}/{25 * TRIES} tries long enough, consistency {sum(p['cons'] for p in ok) / max(len(ok), 1):.3f}, "
                   f"diversity {sum(p['div'] for p in ok) / max(len(ok), 1):.3f}, hit {sum(p['hit'] for p in ok) / max(len(ok), 1):.2f}, {(time.time() - start) / tried:.1f}s/window", flush=True)
             torch.save(wins, SAVE)
@@ -370,7 +444,7 @@ def train(ckpt, out, lr=1e-6):
 def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
     wins = torch.load(SAVE, weights_only=False)
     reals = [w["real"] for w in wins if w["real"]]
-    real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")}
+    real = {k: sum(r[k] for r in reals) / len(reals) for k in ("cons", "div")} if reals else None
     random.Random(0).shuffle(wins)
     model = load_model(ckpt).train()
     if CTX:
@@ -378,6 +452,10 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
         for layer in model.model.encode_layers:
             layer.forward = lambda *a, f=layer.forward, **k: torch.utils.checkpoint.checkpoint(f, *a, use_reentrant=False, **k)
         model.config.use_cache = False
+    if CLEAR:
+        ref = load_model(ckpt).to(torch.bfloat16).eval()
+        for p in ref.parameters():
+            p.requires_grad = False
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=lr)
     scheduler = CosineAnnealingLR(optimizer, T_max=len(wins))
@@ -385,7 +463,15 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
     # each try is scored against the other 3 from the same window, so all 4 get used, not just best and worst
     used, start = 0, time.time()
     for i, w in enumerate(wins):
-        r = [long_total(p, hw, cw, dw, real) for p, _ in w["tries"]]
+        if CLEAR:
+            # it only gets to farm the reward by moving away from what it started as if the reward is worth it
+            # scored again from the saved notes, so a change to the reward doesn't need new tries
+            r = [clear_total(clear_reward(w["ctx"], x, w["motif"]), hw, cw, dw) for x in w["notes"]]
+            if len(set(r)) > 1:
+                ns = [sum(len(ch["target"]) for ch in c) for _, c in w["tries"]]
+                r = [x - KL * (try_logp(model, w["prefix"], c) - try_logp(ref, w["prefix"], c)) / n for x, (_, c), n in zip(r, w["tries"], ns)]
+        else:
+            r = [long_total(p, hw, cw, dw, real) for p, _ in w["tries"]]
         mean = sum(r) / len(r)
         std = (sum((x - mean) ** 2 for x in r) / len(r)) ** 0.5
         if std < 0.1:
@@ -407,7 +493,17 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "grpo":
+    if sys.argv[1] == "rescore":
+        # what the current reward makes of the saved tries
+        wins = torch.load(SAVE, weights_only=False)
+        ps = [clear_reward(w["ctx"], x, w["motif"]) for w in wins for x in w["notes"]]
+        ok = [p for p in ps if not p["few"]]
+        got = [p for p in ok if p["real"]]
+        print(f"{len(ok)} tries, {len(got)} with a return, melody {sum(p['clear'] for p in got) / max(len(got), 1):.2f} of those, "
+              f"{sum(p['clear'] >= 0.8 for p in got)} at 0.8 or more, sham {sum(p['sham'] for p in ok)}, dense {sum(p['dense'] for p in ok) / len(ok):.2f}", flush=True)
+        r = [[clear_total(clear_reward(w["ctx"], x, w["motif"]), 2, 0, 0.5) for x in w["notes"]] for w in wins]
+        print(f"{sum(len(set(x)) > 1 for x in r)} of {len(wins)} windows where the tries score differently", flush=True)
+    elif sys.argv[1] == "grpo":
         grpo(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6]))
     elif sys.argv[1] == "tries":
         make_tries(int(sys.argv[2]), sys.argv[3])
