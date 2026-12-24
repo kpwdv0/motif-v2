@@ -60,6 +60,7 @@ OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note i
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
+RECUE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("recue")), 0.0)  # with ahead, a new cue every this many seconds while the motif is on, so it keeps coming back
 CUEG = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("cueg")), 0.0)  # with ahead, extra push toward what the cue changes (with cue - same motif without), for 6 s after a press  # a press puts a cue where the music is up to and the model brings the motif in itself about 2 s later
 PLACE = "place" in sys.argv[4:]  # the motif goes in as the melody on the next beat and the model plays around it, again every AGAIN s
 AGAIN = 1e9 if "once" in sys.argv[4:] else 8.0  # once = only when it's pressed, to see if the model brings it back by itself
@@ -473,6 +474,9 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
 
         cues = None
         if AHEAD and (SPACE or FADE):
+            for o in now:
+                if RECUE and notes[-1][0] - cue_at[id(o)] >= RECUE:
+                    cue_at[id(o)] = notes[-1][0]
             of = {id(moved[id(o)][0] if FITKEY else o): cue_at[id(o)] for o in now if not is_pair(o)}
             cues = [of.get(id(m)) for m, g in parts]
             if CUEG:
