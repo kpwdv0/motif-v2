@@ -60,6 +60,8 @@ OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note i
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
+LAND = "land" in sys.argv[4:]  # with ahead, 8 tries a chunk until a cued motif comes in complete and on top, keeps the try where it does
+FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
 RGAP = "rgap" in sys.argv[4:]  # with ahead, cue again after a random 4 to 20 s, skipped if the model played it by itself since
 RECUE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("recue")), 0.0)  # with ahead, a new cue every this many seconds while the motif is on, so it keeps coming back
 CUEG = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("cueg")), 0.0)  # with ahead, extra push toward what the cue changes (with cue - same motif without), for 6 s after a press  # a press puts a cue where the music is up to and the model brings the motif in itself about 2 s later
@@ -344,6 +346,20 @@ def lead(notes, new, ms, keep=()):
             n.append(max(int(n[3] * 0.7), 15))
 
 
+def lands(notes, new, m, since):
+    # the motif comes in complete (any key) with a note in the new ones, and at most one note starts higher while its notes ring
+    t0 = min(n[0] for n in new)
+    recent = [n for n in notes if n[0] >= since - 0.5] + new
+    for r in find_runs(recent, m, True, keep=0.99):
+        if max(recent[i][0] for i in r) < t0:
+            continue
+        mine = [recent[i] for i in r]
+        over = sum(any(x[0] >= a[0] and x[0] < a[1] and x[2] > a[2] for x in recent if x not in mine) for a in mine)
+        if over <= 1:
+            return True
+    return False
+
+
 def shows_up(notes, new, m):
     # does the motif get played (any key) with at least one of its notes in the new ones
     t0 = min(n[0] for n in new)
@@ -373,7 +389,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
     alone = {id(m): m for st in steps for m in singles(st) if len(singles(st)) == 1}
     ahead = None
     queue, owner, said, sung = [], None, {}, []  # for place: motif notes still to go in, whose they are, when each motif last started
-    cue_at, checked, next_at = {}, {}, {}
+    cue_at, checked, next_at, landed = {}, {}, {}, set()
     gaps = random.Random(5)
     seen = []  # for cue, best score of each chunk that got scored, all motifs together since each press is a new one
 
@@ -408,6 +424,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             if not any(m is x for x in was_on):
                 came_on[id(m)] = notes[-1][0]
                 cue_at[id(m)] = checked[id(m)] = notes[-1][0]
+                landed.discard(id(m))
                 next_at[id(m)] = notes[-1][0] + gaps.uniform(4, 20)
         gone = [(m, t) for m, t in gone if notes[-1][0] - t < 6 and not any(m is x for x in now)]
         gone += [((moved[id(m)][0] if FITKEY else m), notes[-1][0]) for m in was_on if not any(m is x for x in now)]
@@ -499,8 +516,12 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         k = TRIES if (RETRY or KICK) and now and not PLACE and (ahead is None or ahead > 1) else 1
         if (EVEN and force is None or bar is not None) and (ahead is None or ahead > 1):
             k = TRIES
+        due = [o for o in now if not is_pair(o) and id(o) not in landed and notes[-1][0] - cue_at.get(id(o), -99) < 8] if LAND else []
+        if due and (ahead is None or ahead > 1):
+            k = 8
+        aim = [moved[id(o)][0] if FITKEY else o for o in now if not is_pair(o)] if FINISH else None
         if BATCH and (SPACE or FADE):
-            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
         cands = []
         for tries in range(k):
             if FAIR and not BATCH:
@@ -508,7 +529,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             if BATCH and (SPACE or FADE):
                 gen = gens[tries] if k > 1 else gens
             elif SPACE or FADE:
-                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
             else:
                 gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH, temperature=TEMP)
             new = new_notes(tok, ctx, gen)
@@ -517,17 +538,21 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             bad = repeats(notes, new, singles(motifs), off) if RETRY and now and new else 0
             found = {id(o) for o, m in zip(now, singles(motifs)) if id(o) in waiting and new and shows_up(notes, new, m)} if KICK else set()
             missing = len(waiting) - len(found) if KICK else 0
+            got = {id(o) for o in due if new and lands(notes, new, moved[id(o)][0] if FITKEY else o, cue_at[id(o)])}
+            if due:
+                missing = len(due) - len(got)
 
             # how far its notes/s is from the opening's, either way
             dist = abs(math.log(len(new) / max(max(n[0] for n in new) - notes[-1][0], 0.2) / busy)) if k > 1 and EVEN and new else 0
 
             # fewest repeats first, then the one that plays the new motif
             if best is None or (bad, missing, dist) < best[0]:
-                best = ((bad, missing, dist), new, tries, found)
+                best = ((bad, missing, dist), new, tries, found, got)
             if bad == 0 and missing == 0 and not (EVEN and k > 1):
                 break
         ran = tries + 1
-        (bad, missing, dist), new, tries, found = best
+        (bad, missing, dist), new, tries, found, got = best
+        landed |= got
         cue = None
         if bar is not None and any(cands):
             m = singles(motifs)[0]
