@@ -44,6 +44,7 @@ CFG = {
     "handover": False,  # prefix motifs go in the order they get played, and some cuts have one motif then another
     "variations": False,  # half the cuts go where a motif comes back changed, the prefix still gets the original
     "cues": False,  # a cue token right before every spot a prefix motif starts, so live the user can say when
+    "topw": False,  # extra motif weight only on returns that are the top line
     "clear": False,  # only train on spots where the motif is the top line and as loud as what's under it, buried ones teach it to hide the motif
     "lead": 0.0,  # with cues, the cue goes this many seconds (give or take 0.5) before the motif starts, so the model has time to lead into it
     "attn": 0.0,  # weight on the loss that makes some heads look at the prefix note a motif note copies
@@ -185,14 +186,14 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
 
         exact = [p for p in ps if inside(p) and ok(p)]
         if exact:
-            cands.append((melody[exact[0]:exact[0] + L], melody[exact[0]:exact[0] + L], starts))
+            cands.append((melody[exact[0]:exact[0] + L], melody[exact[0]:exact[0] + L], starts, exact[0] in piece["clear"]))
             continue
 
         changed = [i for i, _ in varied.get(key, []) if inside(i) and ok(i)]
         if changed:
             # the prefix gets the first time it's played clearly
             src = next((q for q in ps if ok(q)), ps[0])
-            cands.append((melody[src:src + L], melody[changed[0]:changed[0] + L], starts))
+            cands.append((melody[src:src + L], melody[changed[0]:changed[0] + L], starts, changed[0] in piece["clear"]))
 
     # handover keeps them in the order they get played, so the prefix says what comes first
     if cfg["handover"]:
@@ -208,7 +209,7 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         return None
 
     return {"context": ids[0], "target": ids[1], "cut": cut, "offset": context[0][0], "context_notes": context, "target_notes": target,
-            "motif_cands": [c[0] for c in cands], "motif_played": [c[1] for c in cands], "motif_starts": [c[2] for c in cands]}
+            "motif_cands": [c[0] for c in cands], "motif_played": [c[1] for c in cands], "motif_starts": [c[2] for c in cands], "motif_clear": [c[3] for c in cands]}
 
 
 def tokenize_window(context, target, tokenizer):
@@ -304,7 +305,9 @@ def make_train_example(piece, cfg, tokenizer, rng):
     # the extra weight goes on the notes that actually get played, which for a variation aren't the prefix notes
     # the target keeps the piece's key so a moved motif has to get moved back
     played = [window["motif_played"][k] for k in keep]
-    weights = motif_weights(window, played, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
+    # topw keeps buried returns as data but only pushes on the ones played as the top line
+    heavy = [window["motif_played"][k] for k in keep if window["motif_clear"][k]] if cfg["topw"] else played
+    weights = motif_weights(window, heavy, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
     kept = [shift_motif(m, rng) if rng.random() < cfg["transpose_prob"] else m for m in kept]
 
     ex = with_motifs(window, kept, tokenizer)

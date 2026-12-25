@@ -60,6 +60,7 @@ OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note i
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
+RGAP = "rgap" in sys.argv[4:]  # with ahead, cue again after a random 4 to 20 s, skipped if the model played it by itself since
 RECUE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("recue")), 0.0)  # with ahead, a new cue every this many seconds while the motif is on, so it keeps coming back
 CUEG = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("cueg")), 0.0)  # with ahead, extra push toward what the cue changes (with cue - same motif without), for 6 s after a press  # a press puts a cue where the music is up to and the model brings the motif in itself about 2 s later
 PLACE = "place" in sys.argv[4:]  # the motif goes in as the melody on the next beat and the model plays around it, again every AGAIN s
@@ -372,7 +373,8 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
     alone = {id(m): m for st in steps for m in singles(st) if len(singles(st)) == 1}
     ahead = None
     queue, owner, said, sung = [], None, {}, []  # for place: motif notes still to go in, whose they are, when each motif last started
-    cue_at = {}
+    cue_at, checked, next_at = {}, {}, {}
+    gaps = random.Random(5)
     seen = []  # for cue, best score of each chunk that got scored, all motifs together since each press is a new one
 
     for i in range(100000 if timed else len(plan)):
@@ -405,7 +407,8 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         for m in now:
             if not any(m is x for x in was_on):
                 came_on[id(m)] = notes[-1][0]
-                cue_at[id(m)] = notes[-1][0]
+                cue_at[id(m)] = checked[id(m)] = notes[-1][0]
+                next_at[id(m)] = notes[-1][0] + gaps.uniform(4, 20)
         gone = [(m, t) for m, t in gone if notes[-1][0] - t < 6 and not any(m is x for x in now)]
         gone += [((moved[id(m)][0] if FITKEY else m), notes[-1][0]) for m in was_on if not any(m is x for x in now)]
         was_on = now
@@ -477,6 +480,12 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             for o in now:
                 if RECUE and notes[-1][0] - cue_at[id(o)] >= RECUE:
                     cue_at[id(o)] = notes[-1][0]
+                if RGAP and not is_pair(o) and notes[-1][0] >= next_at[id(o)]:
+                    since = [n for n in notes if n[0] >= checked[id(o)]]
+                    if not find_runs(since, o, True, keep=0.99):
+                        cue_at[id(o)] = notes[-1][0]
+                    checked[id(o)] = notes[-1][0]
+                    next_at[id(o)] = notes[-1][0] + gaps.uniform(4, 20)
             of = {id(moved[id(o)][0] if FITKEY else o): cue_at[id(o)] for o in now if not is_pair(o)}
             cues = [of.get(id(m)) for m, g in parts]
             if CUEG:
