@@ -60,7 +60,7 @@ OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note i
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
-LAND = "land" in sys.argv[4:]  # with ahead, 8 tries a chunk until a cued motif comes in complete and on top, keeps the try where it does
+LAND = next((int(a[4:] or 8) for a in sys.argv[4:] if a.startswith("land")), 0)  # tries a chunk (land16 = 16, default 8) until a cued motif comes in complete and on top, keeps the try where it does
 FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
 RGAP = "rgap" in sys.argv[4:]  # with ahead, cue again after a random 4 to 20 s, skipped if the model played it by itself since
 RECUE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("recue")), 0.0)  # with ahead, a new cue every this many seconds while the motif is on, so it keeps coming back
@@ -518,7 +518,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             k = TRIES
         due = [o for o in now if not is_pair(o) and id(o) not in landed and notes[-1][0] - cue_at.get(id(o), -99) < 8] if LAND else []
         if due and (ahead is None or ahead > 1):
-            k = 8
+            k = LAND
         aim = [moved[id(o)][0] if FITKEY else o for o in now if not is_pair(o)] if FINISH else None
         if BATCH and (SPACE or FADE):
             gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
