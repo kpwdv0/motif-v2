@@ -60,9 +60,10 @@ OVER = "over" in sys.argv[4:]  # with top, up by octaves until its lowest note i
 TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where the music's top line is, the grid is c3-c5 which is mostly accompaniment
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
-LAND = next((int(a[4:] or 16) for a in sys.argv[4:] if a.startswith("land")), 0)  # until a cued motif comes in complete, on top and with the music still going, 8 tries a chunk, this many once it's 3 s late
+LAND = next((int(a[4:] or 16) for a in sys.argv[4:] if a.startswith("land")), 0)  # until a cued motif comes in complete, on top and with the music still going, 8 tries a chunk, this many once it is LATE s late
 KEEP = next((float(a[4:] or 0.5) for a in sys.argv[4:] if a.startswith("keep")), 0.0)  # keep0.5 = a try only lands if the rest of the music keeps half its pace
 CHORD = "chord" in sys.argv[4:]  # finish waits for the chord under the motif note (see generate_mix)
+LATE = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("late")), 3.0)  # seconds after a press before land goes up from 8 tries
 DUE = "due" in sys.argv[4:]  # finish only helps the motif that was just pressed, not later returns
 EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")), 0.0)  # while the model is partway through a motif, the push drops to this (see generate_mix)
 HUSH = next((float(a[4:] or 8) for a in sys.argv[4:] if a.startswith("rest")), 0.0)  # after a motif gets played complete, its push is 1 for this many seconds so it doesn't come right back
@@ -530,7 +531,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             k = TRIES
         due = [o for o in now if not is_pair(o) and id(o) not in landed and notes[-1][0] - cue_at.get(id(o), -99) < 8] if LAND else []
         if due and (ahead is None or ahead > 1):
-            k = LAND if any(notes[-1][0] - cue_at[id(o)] >= 3 for o in due) else min(LAND, 8)
+            k = LAND if any(notes[-1][0] - cue_at[id(o)] >= LATE for o in due) else min(LAND, 8)
         fitted = lambda o: moved[id(o)][0] if FITKEY else o
         aim = [fitted(o) for o in due] if FINISH and DUE else [fitted(o) for o in now if not is_pair(o)] if FINISH else None
         track = [fitted(o) for o in now if not is_pair(o)] if EASE else None
