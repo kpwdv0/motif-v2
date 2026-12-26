@@ -61,7 +61,9 @@ TOP = "top" in sys.argv[4:]  # with fitkey, move the motif by octaves to where t
 LEAD = "lead" in sys.argv[4:]  # motif notes get played louder and the notes under them softer, so it comes out as the melody
 AHEAD = "ahead" in sys.argv[4:]
 LAND = next((int(a[4:] or 16) for a in sys.argv[4:] if a.startswith("land")), 0)  # until a cued motif comes in complete, on top and with the music still going, 8 tries a chunk, this many once it's 3 s late
-KEEP = next((float(a[4:] or 0.5) for a in sys.argv[4:] if a.startswith("keep")), 0.5)  # a try only lands if the rest of the music keeps this much of its pace, keep0 = off
+KEEP = next((float(a[4:] or 0.5) for a in sys.argv[4:] if a.startswith("keep")), 0.0)  # keep0.5 = a try only lands if the rest of the music keeps half its pace
+CHORD = "chord" in sys.argv[4:]  # finish waits for the chord under the motif note (see generate_mix)
+DUE = "due" in sys.argv[4:]  # finish only helps the motif that was just pressed, not later returns
 EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")), 0.0)  # while the model is partway through a motif, the push drops to this (see generate_mix)
 HUSH = next((float(a[4:] or 8) for a in sys.argv[4:] if a.startswith("rest")), 0.0)  # after a motif gets played complete, its push is 1 for this many seconds so it doesn't come right back
 FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
@@ -530,13 +532,13 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         if due and (ahead is None or ahead > 1):
             k = LAND if any(notes[-1][0] - cue_at[id(o)] >= 3 for o in due) else min(LAND, 8)
         fitted = lambda o: moved[id(o)][0] if FITKEY else o
-        aim = [fitted(o) for o in due] if FINISH and LAND else [fitted(o) for o in now if not is_pair(o)] if FINISH else None
+        aim = [fitted(o) for o in due] if FINISH and DUE else [fitted(o) for o in now if not is_pair(o)] if FINISH else None
         track = [fitted(o) for o in now if not is_pair(o)] if EASE else None
         if HUSH:
             resting = {id(fitted(o)) for o in now if not is_pair(o) and notes[-1][0] - done_at.get(id(o), -99) < HUSH}
             parts = [(m, min(g, 1.0) if id(m) in resting else g) for m, g in parts]
         if BATCH and (SPACE or FADE):
-            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, track=track, ease=EASE, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+            gens = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, track=track, ease=EASE, chord=CHORD, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), n=k, boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
         cands = []
         for tries in range(k):
             if FAIR and not BATCH:
@@ -544,7 +546,7 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             if BATCH and (SPACE or FADE):
                 gen = gens[tries] if k > 1 else gens
             elif SPACE or FADE:
-                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, track=track, ease=EASE, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
+                gen = generate_mix(model, tok, mel, parts, cfg, max_new_tokens=CHUNK, min_p=MIN_P, none_model=None if FAR else BASE, dry=dry, far=FAR, far_model=BASE if FAR_BASE else None, pitch_only=PITCH, steady=STEADY, fine=FITTEMPO and bool(now), force=force, calm=CALM, busy=busy, high=BELOW, sync=SYNC, cues=cues, finish=FINISH, aim=aim, track=track, ease=EASE, chord=CHORD, under=UNDER, sung=[x for x in sung if x[1] > notes[-1][0]] + (force or []), boost=boost, lock=lock, bass=BASS, want=want, temperature=TEMP)
             else:
                 gen = generate_guided(model, tok, mel, motifs, cfg, max_new_tokens=CHUNK, guidance=GUIDANCE, neg_list=neg, pitch_only=PITCH, temperature=TEMP)
             new = new_notes(tok, ctx, gen)

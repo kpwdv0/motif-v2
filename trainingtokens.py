@@ -51,6 +51,8 @@ if __name__ == "__main__":
     base_cfg = {**CFG, "full_context": "full" in sys.argv, "cues": "cues" in sys.argv}
     base_cfg["clear"] = "clear" in sys.argv
     base_cfg["topw"] = "topw" in sys.argv
+    base_cfg["whole"] = "whole" in sys.argv
+    base_cfg["under"] = next((float(a[5:]) for a in sys.argv if a.startswith("under")), 1.0)
     base_cfg["lead"] = next((float(a[4:]) for a in sys.argv if a.startswith("lead") and a[4:]), 0.0)
 
     # long = 14 note motifs and 6 s targets instead of 7 and 2
@@ -74,7 +76,7 @@ if __name__ == "__main__":
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues", "clear", "topw") and not a.startswith(("secs", "ctx", "lead"))]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues", "clear", "topw", "whole") and not a.startswith(("secs", "ctx", "lead", "under"))]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}

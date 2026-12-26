@@ -44,6 +44,8 @@ CFG = {
     "handover": False,  # prefix motifs go in the order they get played, and some cuts have one motif then another
     "variations": False,  # half the cuts go where a motif comes back changed, the prefix still gets the original
     "cues": False,  # a cue token right before every spot a prefix motif starts, so live the user can say when
+    "whole": False,  # with lead, the whole return fits in the target, so a cue is always followed by all of the motif
+    "under": 1.0,  # loss weight on the other notes that start while a return plays, so it keeps the music going under it
     "topw": False,  # extra motif weight only on returns that are the top line
     "clear": False,  # only train on spots where the motif is the top line and as loud as what's under it, buried ones teach it to hide the motif
     "lead": 0.0,  # with cues, the cue goes this many seconds (give or take 0.5) before the motif starts, so the model has time to lead into it
@@ -159,7 +161,11 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         p = rng.choice(spots)
         if cfg["lead"]:
             # it starts 0.5 to 4 s into the target, so the cue before it is mostly near the cut and the lead in gets trained
-            cut = times[p] - rng.uniform(0.5, min(4.0, cfg["target_seconds"] - 1))
+            hi = min(4.0, cfg["target_seconds"] - 1)
+            if cfg["whole"]:
+                L = next((ln(k) for k, ps in motifs.items() if p in ps), cfg["motif_len"])
+                hi = min(hi, cfg["target_seconds"] - (times[min(p + L, len(times)) - 1] - times[p]) - 0.2)
+            cut = times[p] - rng.uniform(0.5, max(0.5, hi))
         else:
             cut = times[p] - rng.uniform(0, 0.5 if cfg["handover"] else cfg["target_seconds"] * 0.5)
     if cut is None:
@@ -178,10 +184,12 @@ def sample_window(piece, cfg, tokenizer, rng, need_motifs=False):
         if cfg["fresh"] and in_context(ps, times, cut, cfg):
             continue
         L = ln(key)
-        inside = lambda p: p + L <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"]
+        # with whole a return only counts (and only gets a cue) if all of it is in the window
+        fits = lambda p: not cfg["whole"] or times[p] < cut or times[p + L - 1] < cut + cfg["target_seconds"]
+        inside = lambda p: p + L <= len(melody) and cut <= times[p] < cut + cfg["target_seconds"] and fits(p)
 
         # every spot it starts in the window, for cues
-        seen = [p for p in ps + [i for i, _ in varied.get(key, [])] if p + L <= len(melody) and ok(p) and cut - cfg["context_seconds"] <= times[p] < cut + cfg["target_seconds"]]
+        seen = [p for p in ps + [i for i, _ in varied.get(key, [])] if p + L <= len(melody) and ok(p) and cut - cfg["context_seconds"] <= times[p] < cut + cfg["target_seconds"] and fits(p)]
         starts = [(melody[p][2], times[p]) for p in seen]
 
         exact = [p for p in ps if inside(p) and ok(p)]
@@ -299,7 +307,7 @@ def make_train_example(piece, cfg, tokenizer, rng):
     kept = [window["motif_cands"][k] for k in keep]
     if cfg["cues"]:
         # with lead some spots get no cue, so it still learns to bring a motif back on its own
-        starts = [(j, p, t) for j, k in enumerate(keep) for p, t in window["motif_starts"][k] if not cfg["lead"] or rng.random() >= 0.3]
+        starts = [(j, p, t) for j, k in enumerate(keep) for p, t in window["motif_starts"][k] if not cfg["lead"] or rng.random() >= (0.15 if cfg["whole"] else 0.3)]
         window = add_cues(window, starts, tokenizer, cfg["lead"], rng)
 
     # the extra weight goes on the notes that actually get played, which for a variation aren't the prefix notes
@@ -307,7 +315,8 @@ def make_train_example(piece, cfg, tokenizer, rng):
     played = [window["motif_played"][k] for k in keep]
     # topw keeps buried returns as data but only pushes on the ones played as the top line
     heavy = [window["motif_played"][k] for k in keep if window["motif_clear"][k]] if cfg["topw"] else played
-    weights = motif_weights(window, heavy, tokenizer, cfg["motif_weight"]) if cfg["motif_weight"] != 1 else None
+    spans = [(min(s for s, e, q in m), max(s for s, e, q in m)) for m in played if m]
+    weights = motif_weights(window, heavy, tokenizer, cfg["motif_weight"], cfg["under"], spans) if cfg["motif_weight"] != 1 or cfg["under"] != 1 else None
     kept = [shift_motif(m, rng) if rng.random() < cfg["transpose_prob"] else m for m in kept]
 
     ex = with_motifs(window, kept, tokenizer)
@@ -319,12 +328,13 @@ def make_train_example(piece, cfg, tokenizer, rng):
     return ex
 
 
-def motif_weights(window, motif_list, tokenizer, weight):
+def motif_weights(window, motif_list, tokenizer, weight, under=1.0, spans=()):
     """weight per target token, the pitch/onset/dur tokens of notes that belong to a prefix motif get more"""
     ids = torch.cat([window["context"], window["target"]]).tolist()
     toks = tokenizer._tokenizer.decode(ids)
     n_ctx = len(window["context"])
     want = [(p, s - window["offset"]) for m in motif_list for s, e, p in m]
+    spans = [(a - window["offset"] - 0.02, b - window["offset"] + 0.02) for a, b in spans]
     res = torch.ones(len(window["target"]))
 
     # walk the tokens keeping track of time, <T> = 5 more seconds
@@ -336,10 +346,11 @@ def motif_weights(window, motif_list, tokenizer, weight):
 
         if isinstance(t, tuple) and t[0] == "piano" and i + 1 < len(toks) and isinstance(toks[i + 1], tuple) and toks[i + 1][0] == "onset":
             when = base + toks[i + 1][1] / 1000
-            if i >= n_ctx and any(p == t[1] and abs(s - when) <= 0.02 for p, s in want):
+            w = weight if any(p == t[1] and abs(s - when) <= 0.02 for p, s in want) else under if any(a <= when <= b for a, b in spans) else 1.0
+            if i >= n_ctx and w != 1.0:
                 for j in range(i, min(i + 3, len(toks))):
                     if j >= n_ctx:
-                        res[j - n_ctx] = weight
+                        res[j - n_ctx] = w
 
     return res
 
@@ -946,7 +957,7 @@ def boosted(model, x, cache, n, b):
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, fine=False, force=None, calm=0.0, busy=1.0, under=0.0, sung=None, high=0.0, sync=False, cues=None, finish=0.0, aim=None, track=None, ease=0.0):
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, fine=False, force=None, calm=0.0, busy=1.0, under=0.0, sung=None, high=0.0, sync=False, cues=None, finish=0.0, aim=None, track=None, ease=0.0, chord=False):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
     g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria).
@@ -963,6 +974,7 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
     under = while a motif note from sung ([start, end, pitch, ...] same clock) sounds, notes a half step, tritone or major 7th off it lose this much, a whole step or minor 7th half
     high = while a motif note from sung sounds, notes higher than a minor 3rd under it lose this much, so it stays the top line and doesn't fight a second tune
     sync = while the motif plays, the model's notes can only start with a motif note or on the beat, up to 3 at a time, so it's chords under a tune and not a second line
+    chord = finish only pushes the note once the try's chord at that time has started
     finish = once a try's own notes start a motif from aim (first two notes, any octave, right gap), its next note and that note's onset get this much more,
     the note only once the try's chord at that time has started, so the notes under it still go first (aria writes chords low to high)
     ease = while a try is in the middle of a motif from track (or aim), the motif push drops to this, so the rest of the music keeps going"""
@@ -1148,7 +1160,7 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                 pk = tok_of.get(res[r][-1]) if res[r] else None
                 if isinstance(pk, tuple) and pk[0] == "piano" and pk[1] == g[0]:
                     logits[r, on_ids[ok]] += finish * ((seg[r] + on_ms[ok] - g[1]).abs() <= g[2]).float()
-                elif abs(prev[r] - g[1]) <= g[2]:
+                elif (abs(prev[r] - g[1]) <= g[2]) if chord else (g[1] - prev[r] <= 600):
                     logits[r, [i for i in by_p.get(g[0], []) if i < logits.shape[-1]]] += finish
 
         if calm:
