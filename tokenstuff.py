@@ -858,21 +858,27 @@ def is_pair(m):
 
 
 def next_in(hist, aim, now):
-    """(pitch, ms, tol) of the note that would carry on a motif the notes in hist (ms, pitch) have started, longest start wins"""
+    """(pitch, ms, tol, which motif) of the note that would carry on a motif the notes in hist (ms, pitch) have started, longest start wins.
+    the rest of it goes at the speed the first two notes got played at"""
     best = None
-    for m in aim:
+    for w, m in enumerate(aim):
         mo = [(s - m[0][0]) * 1000 for s, e, p in m]
         for t0, p0 in hist:
             o = p0 - m[0][2]
-            if o % 12 or now - t0 > mo[-1] + 500:
+            if o % 12 or now - t0 > 1.4 * mo[-1] + 500:
                 continue
-            j = 1
-            while j < len(m) and any(p == m[j][2] + o and abs(t - t0 - mo[j]) <= max(80, 0.3 * (mo[j] - mo[j - 1])) for t, p in hist):
+            ones = [t for t, p in hist if p == m[1][2] + o and 0.7 * mo[1] - 80 <= t - t0 <= 1.4 * mo[1] + 80]
+            if not ones:
+                continue
+            t1 = min(ones, key=lambda t: abs(t - t0 - mo[1]))
+            rate = min(max((t1 - t0) / mo[1], 0.7), 1.4) if mo[1] > 0 else 1.0
+            j = 2
+            while j < len(m) and any(p == m[j][2] + o and abs(t - t0 - rate * mo[j]) <= max(80, 0.3 * rate * (mo[j] - mo[j - 1])) for t, p in hist):
                 j += 1
-            if 2 <= j < len(m):
-                tol = max(80, 0.3 * (mo[j] - mo[j - 1]))
-                if t0 + mo[j] + tol >= now and (best is None or j > best[0]):
-                    best = (j, m[j][2] + o, t0 + mo[j], tol)
+            if j < len(m):
+                tol = max(80, 0.3 * rate * (mo[j] - mo[j - 1]))
+                if t0 + rate * mo[j] + tol >= now and (best is None or j > best[0]):
+                    best = (j, m[j][2] + o, t0 + rate * mo[j], tol, w)
     return best[1:] if best else None
 
 
@@ -940,7 +946,7 @@ def boosted(model, x, cache, n, b):
 
 
 @torch.no_grad()
-def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, fine=False, force=None, calm=0.0, busy=1.0, under=0.0, sung=None, high=0.0, sync=False, cues=None, finish=0.0, aim=None):
+def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temperature=0.9, min_p=0.0, none_model=None, dry=0.0, far=0, far_model=None, pitch_only=False, steady=0.0, n=1, boost=0.0, lock=None, bass=0.0, want=0.0, fine=False, force=None, calm=0.0, busy=1.0, under=0.0, sung=None, high=0.0, sync=False, cues=None, finish=0.0, aim=None, track=None, ease=0.0):
     """like generate_guided but with a few motifs at their own strength: odds = none + sum of g * (with that motif - none).
     parts is a list of (motif, g), so a fade is just g going down for one and up for the other.
     g below 0 pushes away from the motif. none_model = a different model for the no motif part (like plain aria).
@@ -957,7 +963,9 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
     under = while a motif note from sung ([start, end, pitch, ...] same clock) sounds, notes a half step, tritone or major 7th off it lose this much, a whole step or minor 7th half
     high = while a motif note from sung sounds, notes higher than a minor 3rd under it lose this much, so it stays the top line and doesn't fight a second tune
     sync = while the motif plays, the model's notes can only start with a motif note or on the beat, up to 3 at a time, so it's chords under a tune and not a second line
-    finish = once a try's own notes start a motif from aim (first two notes, any octave, right gap), its next note and that note's onset get this much more"""
+    finish = once a try's own notes start a motif from aim (first two notes, any octave, right gap), its next note and that note's onset get this much more,
+    the note only once the try's chord at that time has started, so the notes under it still go first (aria writes chords low to high)
+    ease = while a try is in the middle of a motif from track (or aim), the motif push drops to this, so the rest of the music keeps going"""
     # no early return when every g is 0, hf generate would sample with its own top k and the chunks wouldn't match
     if cues:
         cues = [c for c, (m, g) in zip(cues, parts) if g != 0]
@@ -1006,7 +1014,7 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         seqs = [[pitch_of[i] for i in window["context"].tolist() if i in pitch_of] for _ in range(n)]
         pens = [dry_penalty(seqs[0], dry)] * n
 
-    if steady or force or calm or under or sync or finish:
+    if steady or force or calm or under or sync or finish or ease:
         # lock = (step, phase from time 0) taken from the real opening, so the beat can't slowly drift along with the music
         grid = beat_grid(context) if lock is None else (lock[0], (lock[1] - context[0][0]) % lock[0])
         # fine = quarter beats are on the grid too, drawn motifs are mostly 16th notes
@@ -1039,12 +1047,14 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
         abs_p = torch.tensor([pitch_of[i] for i in pitch_of], device=device)
         clash = torch.tensor([0, 1, 0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, 1], device=device) * under
 
-    if finish and aim:
+    track = track or aim or []
+    if (finish or ease) and track:
         by_p = {}
         for i, q in pitch_tokens(tokenizer).items():
             by_p.setdefault(q, []).append(i)
         hist = [[((x[0] - context[0][0]) * 1000, x[2]) for x in context if x[0] > end - 6] for _ in range(n)]
-        goal = [next_in(hist[r], aim, prev[r]) for r in range(n)]
+        goal = [next_in(hist[r], track, prev[r]) for r in range(n)]
+        aimed = [any(x is m for x in aim or []) for m in track]
 
     if bass and want:
         # notes below g3 get pushed up when the last 40 notes have less left hand than the real opening had (want),
@@ -1056,8 +1066,15 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
     for _ in range(max_new_tokens):
         ln = outs[0].logits[:, -1].float()
         logits = outs[-1].logits[:, -1].float() if far else ln.clone()
+        sc = torch.ones(n, 1, device=device)
+        if ease and track:
+            for r in range(n):
+                if goal[r] is not None:
+                    sc[r] = 0
         for (m, g), out in zip(parts, outs[1:]):
-            logits += g * (out.logits[:, -1].float() - ln)
+            # easing takes the push down to ease, never up
+            gr = g * torch.where(sc > 0, sc, torch.full_like(sc, min(1.0, ease / g))) if ease and g > 0 else g
+            logits += gr * (out.logits[:, -1].float() - ln)
 
         if pitch_only and parts:
             # chance of a note at all from the no motif part, which note from the push
@@ -1126,12 +1143,12 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
             ok = on_ids < logits.shape[-1]
             for r in range(n):
                 g = goal[r]
-                if g is None:
+                if g is None or not aimed[g[3]]:
                     continue
                 pk = tok_of.get(res[r][-1]) if res[r] else None
                 if isinstance(pk, tuple) and pk[0] == "piano" and pk[1] == g[0]:
                     logits[r, on_ids[ok]] += finish * ((seg[r] + on_ms[ok] - g[1]).abs() <= g[2]).float()
-                elif g[1] - prev[r] <= 600:
+                elif abs(prev[r] - g[1]) <= g[2]:
                     logits[r, [i for i in by_p.get(g[0], []) if i < logits.shape[-1]]] += finish
 
         if calm:
@@ -1188,7 +1205,7 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                     x = vocab[("onset", k[1] + 10)]
                     feed = torch.tensor([[x]], device=device)
             res[r].append(x)
-            if steady or force or calm or under or sync or finish:
+            if steady or force or calm or under or sync or finish or ease:
                 k = tok_of.get(x)
                 if k == "<T>":
                     seg[r] += 5000
@@ -1198,9 +1215,9 @@ def generate_mix(model, tokenizer, melody, parts, cfg, max_new_tokens=60, temper
                     prev[r] = seg[r] + k[1]
                     ons_at[r].append(prev[r])
                     pk = tok_of.get(res[r][-2]) if len(res[r]) > 1 else None
-                    if finish and aim and isinstance(pk, tuple) and pk[0] == "piano":
+                    if (finish or ease) and track and isinstance(pk, tuple) and pk[0] == "piano":
                         hist[r] = [h for h in hist[r] if h[0] > prev[r] - 6000] + [(prev[r], pk[1])]
-                        goal[r] = next_in(hist[r], aim, prev[r])
+                        goal[r] = next_in(hist[r], track, prev[r])
             if pitch_only and pitch_of.get(x) in mine:
                 follow[r] = 2
             if bass and want and x in bass_of:
