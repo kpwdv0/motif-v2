@@ -359,4 +359,6 @@ if __name__ == "__main__":
     print(ckpt, about["sha256"][:12], "key", KEY, "with", len(json.load(open(KEY))), "codes", flush=True)
     print("settings", json.dumps(about["lt"]), flush=True)
     print(len(menu), "menu motifs, listening on", port, flush=True)
+    # the page asks for 30 piano samples at once, the default queue of 5 drops some and funnel says 502
+    ThreadingHTTPServer.request_queue_size = 64
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
