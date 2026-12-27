@@ -67,6 +67,7 @@ PROG = "prog" in sys.argv[4:]  # with land, a try that's started the pressed mot
 LATE = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("late")), 3.0)  # seconds after a press before land goes up from 8 tries
 DUE = "due" in sys.argv[4:]  # finish only helps the motif that was just pressed, not later returns
 EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")), 0.0)  # while the model is partway through a motif, the push drops to this (see generate_mix)
+LOOP = "loop" in sys.argv[4:]  # a motif played complete 3 times in the last 10 s gets no push, and tries that play it again lose, so a short one can't get stuck repeating
 HUSH = next((float(a[4:] or 8) for a in sys.argv[4:] if a.startswith("rest")), 0.0)  # after a motif gets played complete, its push is 1 for this many seconds so it doesn't come right back
 FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
 RGAP = "rgap" in sys.argv[4:]  # with ahead, cue again after a random 4 to 20 s, skipped if the model played it by itself since
@@ -549,6 +550,14 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         fitted = lambda o: moved[id(o)][0] if FITKEY else o
         aim = [fitted(o) for o in due] if FINISH and DUE else [fitted(o) for o in now if not is_pair(o)] if FINISH else None
         track = [fitted(o) for o in now if not is_pair(o)] if EASE else None
+        stuck = set()
+        if LOOP:
+            recent = [x for x in notes if x[0] > notes[-1][0] - 10]
+            for o in now:
+                if not is_pair(o) and len({round(min(recent[j][0] for j in r), 1) for r in find_runs(recent, fitted(o), True, keep=0.99)}) >= 3:
+                    stuck.add(id(fitted(o)))
+            parts = [(m, 0.0 if id(m) in stuck else g) for m, g in parts]
+            aim = [m for m in aim if id(m) not in stuck] if aim is not None else None
         if HUSH:
             resting = {id(fitted(o)) for o in now if not is_pair(o) and notes[-1][0] - done_at.get(id(o), -99) < HUSH}
             parts = [(m, min(g, 1.0) if id(m) in resting else g) for m, g in parts]
@@ -568,6 +577,9 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             cands.append(new)
 
             bad = repeats(notes, new, singles(motifs), off) if RETRY and now and new else 0
+            if stuck and new:
+                recent = [x for x in notes if x[0] > notes[-1][0] - 4] + new
+                bad += sum(any(max(recent[j][0] for j in r) >= new[0][0] for r in find_runs(recent, fitted(o), True, keep=0.99)) for o in now if not is_pair(o) and id(fitted(o)) in stuck)
             found = {id(o) for o, m in zip(now, singles(motifs)) if id(o) in waiting and new and shows_up(notes, new, m)} if KICK else set()
             missing = len(waiting) - len(found) if KICK else 0
 
