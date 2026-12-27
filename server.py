@@ -37,6 +37,7 @@ DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "site", "index.html")
 # made once by makekey.py, tests point MOTIF_KEY at their own so they never touch the real one
+OPEN = os.environ.get("MOTIF_OPEN")  # one opening for every session instead of a random test piece
 KEY = os.environ.get("MOTIF_KEY", os.path.join(HERE, "study-key.json"))
 # plan items are (motif, weight) here
 lt.FADE = True
@@ -267,14 +268,19 @@ class H(BaseHTTPRequestHandler):
                 if done(code, system):
                     return self.reply({"error": f"system {system} is already done for this code"}, 409)
                 # same starting music for both systems of one code
-                r = random.Random(code)
-                w = None
-                while w is None:
-                    p = r.choice(pieces)
-                    w = sample_window(p, cfg, tok, r)
+                if OPEN:
+                    o = json.load(open(OPEN))
+                    piece, cut, ctx = o["piece"], o["cut"], o["ctx"]
+                else:
+                    r = random.Random(code)
+                    w = None
+                    while w is None:
+                        p = r.choice(pieces)
+                        w = sample_window(p, cfg, tok, r)
+                    piece, cut, ctx = p["key"], w["cut"], w["context_notes"]
                 s.clear()
                 s.update(on=True, end=False, code=code, system=system, model=assign(code)[system], started=time.time(), seen=time.time(), token=secrets.token_urlsafe(16),
-                         piece=p["key"], cut=w["cut"], ctx=w["context_notes"], gen0=w["context_notes"][-1][0], play=0.0, played=0.0, ready=0.0, stalled=0.0, notes=[], todo=[], presses=[], pauses=[])
+                         piece=piece, cut=cut, ctx=ctx, gen0=ctx[-1][0], play=0.0, played=0.0, ready=0.0, stalled=0.0, notes=[], todo=[], presses=[], pauses=[])
                 threading.Thread(target=generate, daemon=True).start()
                 return self.reply({"ok": True, "token": s["token"]})
 
