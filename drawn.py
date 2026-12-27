@@ -19,6 +19,8 @@ from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_win
 LENGTH = 120.0
 PRESSES = [] if os.environ.get("NOPRESS") else [(1.0 + 30 * i, i % 2) for i in range(4)]
 AHEAD = 2.0
+# the test split only gets run once, with everything frozen
+SPLIT = os.environ.get("MOTIF_SPLIT", "validation")
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 lt.FADE = True
 
@@ -91,7 +93,7 @@ if __name__ == "__main__":
     model = model.to("cuda", torch.bfloat16).eval()
 
     root = os.path.join(DATA, "maestro-v3.0.0")
-    pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))
+    pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), SPLIT, os.path.join(DATA, f"token-cache-{SPLIT}.pkl"))
     cfg = {**CFG, "full_context": lt.FULL}
     if lt.LONG:
         cfg.update(motif_len=14, target_seconds=6.0)
@@ -170,7 +172,7 @@ if __name__ == "__main__":
         print(f"cue: {len(g)} gaps between returns, avg {mean:.1f} s, spread {sd:.1f} s, picked {len(tot['picked'])} times (score {avg(tot['picked']):.2f}),"
               f" skipped {len(tot['skipped'])} (score {avg(tot['skipped']):.2f}), forced {tot['forced']}", flush=True)
     os.makedirs("listening-tokens", exist_ok=True)
-    out = os.path.join("listening-tokens", "drawn_" + os.path.basename(ckpt).replace(".pt", "") + "".join("_" + x for x in sys.argv[3:]) + ".json")
+    out = os.path.join("listening-tokens", "drawn_" + ("" if SPLIT == "validation" else SPLIT + "_") + os.path.basename(ckpt).replace(".pt", "") + "".join("_" + x for x in sys.argv[3:]) + ".json")
     with open(out, "w") as f:
         json.dump(res, f)
     print("saved", out)
