@@ -63,6 +63,7 @@ AHEAD = "ahead" in sys.argv[4:]
 LAND = next((int(a[4:] or 16) for a in sys.argv[4:] if a.startswith("land")), 0)  # until a cued motif comes in complete, on top and with the music still going, 8 tries a chunk, this many once it is LATE s late
 KEEP = next((float(a[4:] or 0.5) for a in sys.argv[4:] if a.startswith("keep")), 0.0)  # keep0.5 = a try only lands if the rest of the music keeps half its pace
 CHORD = "chord" in sys.argv[4:]  # finish waits for the chord under the motif note (see generate_mix)
+PROG = "prog" in sys.argv[4:]  # with land, a try that's started the pressed motif beats one that hasn't, since an entry takes longer than one chunk
 LATE = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("late")), 3.0)  # seconds after a press before land goes up from 8 tries
 DUE = "due" in sys.argv[4:]  # finish only helps the motif that was just pressed, not later returns
 EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")), 0.0)  # while the model is partway through a motif, the push drops to this (see generate_mix)
@@ -353,6 +354,16 @@ def lead(notes, new, ms, keep=()):
             n.append(max(int(n[3] * 0.7), 15))
 
 
+def started(notes, new, m, since):
+    """how many notes into the motif (any key, from its first note) the music is, with the last one in the new notes, 3 or fewer match by chance too often to count"""
+    t0 = min(n[0] for n in new)
+    recent = [n for n in notes if n[0] >= since - 0.2] + new
+    for j in range(len(m) - 1, 3, -1):
+        if any(max(recent[i][0] for i in r) >= t0 for r in find_runs(recent, m[:j], True, keep=0.99)):
+            return j
+    return 0
+
+
 def lands(notes, new, m, since):
     """how well the rest of the music keeps going (notes/s while it plays over the 3 s before) if the motif comes in complete (any key)
     with a note in the new ones and at most one note higher while its notes ring, None if it doesn't or the rest drops under KEEP"""
@@ -569,6 +580,8 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
                 missing = len(due) - len(got)
                 # closest to the music keeping its pace, then how busy
                 dist = (sum(abs(math.log(max(v, 0.01))) for v in fits.values() if v is not None), dist)
+                if PROG:
+                    dist = (-sum(started(notes, new, fitted(o), cue_at[id(o)]) for o in due if id(o) not in got) if new else 0, dist)
 
             # fewest repeats first, then the one that plays the new motif
             if best is None or (bad, missing, dist) < best[0]:
