@@ -25,6 +25,7 @@ button:disabled { color: #aaa4a8; border-color: #d5d0d3; cursor: default; }
 button.go { background: var(--ink); color: #fff; font-weight: 600; font-size: 20px; padding: 12px 30px; }
 button.go:hover:not(:disabled) { background: #3a3639; }
 button.go:disabled { background: #fff; }
+a.go { background: var(--pink); color: #fff; font-weight: 600; font-size: 20px; padding: 12px 30px; border-radius: 4px; text-decoration: none; }
 button.on, button.on:hover:not(:disabled) { background: var(--pink); border-color: var(--pink); color: #fff; }
 button.icon { width: 52px; height: 52px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
 button.icon svg { width: 18px; height: 18px; fill: currentColor; }
@@ -98,6 +99,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
   <div class="row" id="startRow">
     <button class="go" id="startA">start system A</button>
     <button class="go" id="startB">start system B</button>
+  </div>
+  <div class="row" id="surveyRow" hidden>
+    <a class="go" id="surveyLink" href="https://docs.google.com/forms/d/e/1FAIpQLSeELapZ7mPBKuTb_6_cqKveuTcM3HQ91aRcwCuKWGggUip1Mg/viewform" target="_blank" rel="noopener">open the survey</a>
+    <button id="surveyDone">I've answered the survey</button>
   </div>
   <canvas id="live"></canvas>
   <div class="row"><span class="clock" id="playTimer" hidden>2:00</span><span id="playing"></span></div>
@@ -350,14 +355,19 @@ function toPlay() {
   sayPlay()
 }
 const played = new Set()
+// after each system the survey stays up until they say they've answered it
+let survey = null
 function sayPlay() {
+  $("startRow").hidden = running || !!survey
+  $("surveyRow").hidden = !survey
   const t = running ? `system ${sys} is playing. bring in a motif whenever you like, and switch as often as you want`
+    : survey ? `system ${survey} is done. please answer the survey questions for system ${survey} now, using your code ${$("code").value.trim()}`
     : !played.size ? `start with system ${first}`
     : played.size == 1 ? `that one is done. when you're ready, start system ${first == "A" ? "B" : "A"}`
     : "all done, thank you!"
   home.sayPlay = t
   $("sayPlay").textContent = t
-  $("playTitle").textContent = running ? `system ${sys}` : played.size == 2 ? "thank you!" : "play the music"
+  $("playTitle").textContent = running ? `system ${sys}` : survey ? `survey for system ${survey}` : played.size == 2 ? "thank you!" : "play the music"
 }
 
 // playback. the music clock stops when paused, and waits when the server is behind
@@ -400,7 +410,7 @@ setInterval(() => {
   $("playTimer").classList.toggle("out", left <= 10)
   if (left == 0 && !ending) {
     ending = true
-    post("/end", { stalled }).then(() => { finish(); say("time's up, thank you! please answer the survey questions for this system", "sayPlay") })
+    post("/end", { stalled }).then(finish)
   }
 }, 250)
 
@@ -623,11 +633,13 @@ $("pause").onclick = () => {
 function finish() {
   running = false
   played.add(sys)
+  survey = sys
   piano.releaseAll()
   controls(false)
   showUsing(null)
   sayPlay()
 }
+$("surveyDone").onclick = () => { survey = null; sayPlay() }
 $("end").onclick = () => { ending = true; post("/end", { stalled }).then(finish) }
 
 show("code")
