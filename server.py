@@ -32,7 +32,7 @@ LIMIT = 900.0  # longest session, seconds
 MAX_LEN = 5.0  # longest motif, seconds
 RATE = 50  # requests a second for the whole server, funnel hides who's asking. the page polls 5 a second
 # sha256 of the checkpoint the study uses, the server won't start with a different file
-CKPT_SHA = "587b0f5f0b5ecec34ef2b662cae8ef9998eab8fffed6c175784a55550ddf8f58"
+CKPT_SHA = "3bf27e3aa437963f9ff2940a95a473b9de209c37cc2dab2c2083ddc4169bccc2"
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "site", "index.html")
