@@ -297,7 +297,12 @@ function startDraw(k) {
   const tick = () => {
     $("timer").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
     $("timer").classList.toggle("out", left == 0)
-    if (left == 0) { clearInterval(clock); say("time's up. press next when you're happy with it") }
+    // at 0 it moves on by itself, unless there aren't enough notes yet to make a motif
+    if (left == 0) {
+      clearInterval(clock)
+      if (!$("drawNext").disabled) $("drawNext").click()
+      else say("time's up. add at least 2 notes, then press next")
+    }
     left--
   }
   tick()
