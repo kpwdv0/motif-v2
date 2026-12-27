@@ -67,6 +67,7 @@ PROG = "prog" in sys.argv[4:]  # with land, a try that's started the pressed mot
 LATE = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("late")), 3.0)  # seconds after a press before land goes up from 8 tries
 DUE = "due" in sys.argv[4:]  # finish only helps the motif that was just pressed, not later returns
 EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")), 0.0)  # while the model is partway through a motif, the push drops to this (see generate_mix)
+SAMEY = "samey" in sys.argv[4:]  # tries where the top line keeps going round the same short figure lose, loop only watches the motifs
 LOOP = "loop" in sys.argv[4:]  # a motif played complete 3 times in the last 10 s gets no push, and tries that play it again lose, so a short one can't get stuck repeating
 HUSH = next((float(a[4:] or 8) for a in sys.argv[4:] if a.startswith("rest")), 0.0)  # after a motif gets played complete, its push is 1 for this many seconds so it doesn't come right back
 FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
@@ -355,6 +356,22 @@ def lead(notes, new, ms, keep=()):
             n.append(max(int(n[3] * 0.7), 15))
 
 
+def going_round(notes, new, reps=5):
+    """does the top line end on the same 3 to 6 note figure played reps times in a row, reaching into the new notes"""
+    top = {}
+    for n in [n for n in notes if n[0] > notes[-1][0] - 10] + new:
+        k = round(n[0], 2)
+        top[k] = max(top.get(k, 0), n[2])
+    ps = [top[k] for k in sorted(top)]
+    for p in range(3, 7):
+        r = 0
+        while r + p < len(ps) and ps[-1 - r] == ps[-1 - r - p]:
+            r += 1
+        if (r + p) // p >= reps:
+            return True
+    return False
+
+
 def started(notes, new, m, since):
     """how many notes into the motif (any key, from its first note) the music is, with the last one in the new notes, 3 or fewer match by chance too often to count"""
     t0 = min(n[0] for n in new)
@@ -577,6 +594,8 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
             cands.append(new)
 
             bad = repeats(notes, new, singles(motifs), off) if RETRY and now and new else 0
+            if SAMEY and new and going_round(notes, new):
+                bad += 1
             if stuck and new:
                 recent = [x for x in notes if x[0] > notes[-1][0] - 4] + new
                 bad += sum(any(max(recent[j][0] for j in r) >= new[0][0] for r in find_runs(recent, fitted(o), True, keep=0.99)) for o in now if not is_pair(o) and id(fitted(o)) in stuck)
