@@ -69,6 +69,7 @@ EASE = next((float(a[4:] or 1.5) for a in sys.argv[4:] if a.startswith("ease")),
 HUSH = next((float(a[4:] or 8) for a in sys.argv[4:] if a.startswith("rest")), 0.0)  # after a motif gets played complete, its push is 1 for this many seconds so it doesn't come right back
 FINISH = next((float(a[6:] or 2) for a in sys.argv[4:] if a.startswith("finish")), 0.0)  # once the model starts a motif, its next note gets this much more (see generate_mix)
 RGAP = "rgap" in sys.argv[4:]  # with ahead, cue again after a random 4 to 20 s, skipped if the model played it by itself since
+NUDGE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("nudge")), 0.0)  # with ahead, a pressed motif that hasn't come in gets a fresh cue every this many seconds, up to 16 s after the press
 RECUE = next((float(a[5:]) for a in sys.argv[4:] if a.startswith("recue")), 0.0)  # with ahead, a new cue every this many seconds while the motif is on, so it keeps coming back
 CUEG = next((float(a[4:]) for a in sys.argv[4:] if a.startswith("cueg")), 0.0)  # with ahead, extra push toward what the cue changes (with cue - same motif without), for 6 s after a press  # a press puts a cue where the music is up to and the model brings the motif in itself about 2 s later
 PLACE = "place" in sys.argv[4:]  # the motif goes in as the melody on the next beat and the model plays around it, again every AGAIN s
@@ -509,6 +510,8 @@ def run(model, tok, cfg, seed_notes, plan, seed, timed=False, wait=None):
         if AHEAD and (SPACE or FADE):
             for o in now:
                 if RECUE and notes[-1][0] - cue_at[id(o)] >= RECUE:
+                    cue_at[id(o)] = notes[-1][0]
+                if NUDGE and id(o) not in landed and notes[-1][0] - came_on[id(o)] < 16 and notes[-1][0] - cue_at[id(o)] >= NUDGE:
                     cue_at[id(o)] = notes[-1][0]
                 if RGAP and not is_pair(o) and notes[-1][0] >= next_at[id(o)]:
                     since = [n for n in notes if n[0] >= checked[id(o)]]
