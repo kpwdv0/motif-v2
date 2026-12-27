@@ -100,7 +100,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
     <button class="go" id="startB">start system B</button>
   </div>
   <canvas id="live"></canvas>
-  <div id="playing"></div>
+  <div class="row"><span class="clock" id="playTimer" hidden>2:00</span><span id="playing"></span></div>
   <div class="motifs">
     <div class="slot" id="box1">
       <div class="row"><b>motif 1</b><button class="icon" id="play1" aria-label="play motif 1"></button></div>
@@ -123,7 +123,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
 
 </main>
 <script>
-const COLS = 32, LO = 48, HI = 72, AHEAD = 2, SHOW = 12, DRAW_SECS = 90
+const COLS = 32, LO = 48, HI = 72, AHEAD = 2, SHOW = 12, DRAW_SECS = 90, PLAY_SECS = 120
 const $ = id => document.getElementById(id)
 const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim()
@@ -357,7 +357,7 @@ function sayPlay() {
 
 // playback. the music clock stops when paused, and waits when the server is behind
 let running = false, begun = false, paused = false, off = 0, pauseAt = 0, ready = 0, stalled = 0, notes = [], next = 0, marks = [], using = null
-let hit = new Map(), seen = 0, sys = null
+let hit = new Map(), seen = 0, sys = null, ending = false
 
 const now = () => !begun ? 0 : paused ? pauseAt : Tone.now() - off
 // the server only lets the page that started a session see or change it
@@ -385,6 +385,19 @@ setInterval(() => {
     piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), Math.max(off + a, Tone.now()), v / 127)
   }
 }, 20)
+
+// counts music time, so pauses and waiting on the server don't use it up, and ends the system at 0
+setInterval(() => {
+  $("playTimer").hidden = !running
+  if (!running) return
+  const left = Math.max(0, Math.ceil(PLAY_SECS - now()))
+  $("playTimer").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
+  $("playTimer").classList.toggle("out", left <= 10)
+  if (left == 0 && !ending) {
+    ending = true
+    post("/end", { stalled }).then(() => { finish(); say("time's up, thank you! please answer the survey questions for this system", "sayPlay") })
+  }
+}, 250)
 
 // scrolling roll of the last SHOW seconds zoomed to the notes on it, the pink line on the right is now
 const view = { lo: 48, hi: 84 }, KEYS = 36, spans = [], isBlack = p => [1, 3, 6, 8, 10].includes(p % 12)
@@ -561,7 +574,7 @@ async function start(s) {
   if (r.error) return say(r.error, "sayPlay")
   token = r.token
   sys = s
-  running = true; begun = false; paused = false; ready = 0; stalled = 0; notes = []; next = 0; marks = []
+  running = true; ending = false; begun = false; paused = false; ready = 0; stalled = 0; notes = []; next = 0; marks = []
   hit = new Map(); seen = 0; marked = 0; spans.length = 0
   $("pause").textContent = "pause"
   controls(true)
@@ -610,7 +623,7 @@ function finish() {
   showUsing(null)
   sayPlay()
 }
-$("end").onclick = () => post("/end", { stalled }).then(finish)
+$("end").onclick = () => { ending = true; post("/end", { stalled }).then(finish) }
 
 show("code")
 </script>
