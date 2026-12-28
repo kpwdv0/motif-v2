@@ -45,7 +45,8 @@ CFG = {
     "variations": False,  # half the cuts go where a motif comes back changed, the prefix still gets the original
     "cues": False,  # a cue token right before every spot a prefix motif starts, so live the user can say when
     "whole": False,  # with lead, the whole return fits in the target, so a cue is always followed by all of the motif
-    "under": 1.0,  # loss weight on the other notes that start while a return plays, so it keeps the music going under it
+    "under": 1.0,
+    "fill": 0.0,  # only keep returns where the other notes kept going at least this share of their rate before, so it never learns to drop out for a motif  # loss weight on the other notes that start while a return plays, so it keeps the music going under it
     "topw": False,  # extra motif weight only on returns that are the top line
     "clear": False,  # only train on spots where the motif is the top line and as loud as what's under it, buried ones teach it to hide the motif
     "lead": 0.0,  # with cues, the cue goes this many seconds (give or take 0.5) before the motif starts, so the model has time to lead into it
@@ -304,6 +305,15 @@ def make_train_example(piece, cfg, tokenizer, rng):
     # drop some motifs, sometimes all of them, so it still works with none
     drop = rng.uniform(0, cfg["motif_drop_max"])
     keep = [k for k in range(len(window["motif_cands"])) if rng.random() >= drop]
+    if cfg["fill"]:
+        notes = window["context_notes"] + window["target_notes"]
+        def full(m):
+            a, b = min(s for s, e, q in m), max(s for s, e, q in m) + 0.3
+            mine = {(round(s, 3), q) for s, e, q in m}
+            other = [n for n in notes if (round(n[0], 3), n[2]) not in mine]
+            before = sum(a - 4 <= n[0] < a for n in other) / 4
+            return not before or sum(a <= n[0] < b for n in other) / (b - a) >= cfg["fill"] * before
+        keep = [k for k in keep if full(window["motif_played"][k])]
     kept = [window["motif_cands"][k] for k in keep]
     if cfg["cues"]:
         # with lead some spots get no cue, so it still learns to bring a motif back on its own
