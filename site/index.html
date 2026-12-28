@@ -422,7 +422,7 @@ function liveDraw() {
   if (step == "play") {
     const [g, w, h] = fit($("live"))
     g.clearRect(0, 0, w, h)
-    const t = now(), right = w - 30, x = s => right - (t - s) / SHOW * (right - KEYS - 6)
+    const t = rt0 === null ? now() : Math.min(Tone.now() - rt0, heardTo), right = w - 30, x = s => right - (t - s) / SHOW * (right - KEYS - 6)
     const ink = css("--ink"), pink = css("--pink"), grey = css("--grey"), faint = css("--faint")
 
     // the range slides toward the notes on screen, never under 2 octaves
@@ -633,11 +633,12 @@ $("pause").onclick = () => {
 }
 
 // what they heard, played back from the start on the audio clock, so the waits and hiccups are gone
-let heardTo = 0, replayer = null
+let heardTo = 0, replayer = null, rt0 = null
 function stopReplay() {
   if (!replayer) return
   clearInterval(replayer)
   replayer = null
+  rt0 = null
   piano.releaseAll()
   $("replay").textContent = "replay it"
 }
@@ -647,7 +648,7 @@ $("replay").onclick = () => {
   Tone.start()
   const kept = notes.filter(n => n[0] <= heardTo)
   if (!kept.length) return
-  const t0 = Tone.now() + 0.1 - kept[0][0]
+  const t0 = rt0 = Tone.now() + 0.1 - kept[0][0]
   let i = 0
   $("replay").textContent = "stop replay"
   replayer = setInterval(() => {
