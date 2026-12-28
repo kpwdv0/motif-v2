@@ -41,6 +41,9 @@ OPEN = os.environ.get("MOTIF_OPEN")  # one opening for every session instead of 
 KEY = os.environ.get("MOTIF_KEY", os.path.join(HERE, "study-key.json"))
 # plan items are (motif, weight) here
 lt.FADE = True
+# aria never learned the motif prefix or the cues, so pushing it toward them only makes it stall and loop
+PUSH = {k: getattr(lt, k) for k in ["GUIDANCE", "FINISH", "LAND", "PROG", "AHEAD"]}
+PLAIN = {"GUIDANCE": 1.0, "FINISH": 0.0, "LAND": 0, "PROG": False, "AHEAD": False}
 s = {"on": False}
 
 
@@ -81,6 +84,9 @@ def generate():
         plan.clear()
 
     chunks = None
+    used = PLAIN if s["model"] == "base" else PUSH
+    for k, v in used.items():
+        setattr(lt, k, v)
     try:
         chunks = run(models[s["model"]], tok, gen_cfg, s["ctx"], plan, int(s["started"]), timed=True, wait=wait)[2]
     except Exception as e:
@@ -92,7 +98,7 @@ def generate():
             os.makedirs("logs", exist_ok=True)
             name = os.path.join("logs", f"{s['code']}_{s['system']}_{int(s['started'])}")
             log = {k: s.get(k) for k in ["code", "system", "started", "piece", "cut", "presses", "pauses", "played", "stalled", "notes", "error"]}
-            log.update(about, chunks=chunks)
+            log.update(about, chunks=chunks, used=used)
             with open(name + ".json", "w") as f:
                 json.dump(log, f, default=str)
             save_midi([n for n in s["notes"] if n[0] <= s["played"]], name + ".mid")
