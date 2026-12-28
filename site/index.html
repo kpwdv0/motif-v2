@@ -374,7 +374,8 @@ function sayPlay() {
 let running = false, begun = false, paused = false, off = 0, pauseAt = 0, ready = 0, stalled = 0, notes = [], next = 0, marks = [], using = null
 let hit = new Map(), seen = 0, sys = null, ending = false
 
-const now = () => !begun ? 0 : paused ? pauseAt : Tone.now() - off
+// never past what's arrived, or a late timer during a wait sends a play the server sees going backwards and refuses
+const now = () => !begun ? 0 : paused ? pauseAt : Math.min(Tone.now() - off, ready)
 // the server only lets the page that started a session see or change it
 let token = ""
 const post = (path, d) => fetch(path, { method: "POST", headers: { "X-Session": token }, body: JSON.stringify(d) }).then(r => r.json())
