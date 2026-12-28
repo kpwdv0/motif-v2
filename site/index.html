@@ -102,6 +102,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outl
   </div>
   <div class="row" id="surveyRow" hidden>
     <a class="go" id="surveyLink" href="https://docs.google.com/forms/d/e/1FAIpQLSeELapZ7mPBKuTb_6_cqKveuTcM3HQ91aRcwCuKWGggUip1Mg/viewform" target="_blank" rel="noopener">open the survey</a>
+    <button id="replay">replay it</button>
     <button id="surveyDone">I've answered the survey</button>
   </div>
   <canvas id="live"></canvas>
@@ -361,7 +362,7 @@ function sayPlay() {
   $("startRow").hidden = running || !!survey
   $("surveyRow").hidden = !survey
   const t = running ? `system ${sys} is playing. bring in a motif whenever you like, and switch as often as you want`
-    : survey ? `system ${survey} is done. please answer the survey questions for system ${survey} now, using your code ${$("code").value.trim()}`
+    : survey ? `system ${survey} is done. please answer the survey questions for system ${survey} now, using your code ${$("code").value.trim()}. you can replay what it played, without the pauses`
     : !played.size ? `start with system ${first}`
     : played.size == 1 ? `that one is done. when you're ready, start system ${first == "A" ? "B" : "A"}`
     : "all done, thank you!"
@@ -631,7 +632,35 @@ $("pause").onclick = () => {
   post("/pause", { t: now(), paused })
 }
 
+// what they heard, played back from the start on the audio clock, so the waits and hiccups are gone
+let heardTo = 0, replayer = null
+function stopReplay() {
+  if (!replayer) return
+  clearInterval(replayer)
+  replayer = null
+  piano.releaseAll()
+  $("replay").textContent = "replay it"
+}
+$("replay").onclick = () => {
+  if (replayer) return stopReplay()
+  if (stopPrev) stopPrev()
+  Tone.start()
+  const kept = notes.filter(n => n[0] <= heardTo)
+  if (!kept.length) return
+  const t0 = Tone.now() + 0.1 - kept[0][0]
+  let i = 0
+  $("replay").textContent = "stop replay"
+  replayer = setInterval(() => {
+    while (i < kept.length && t0 + kept[i][0] < Tone.now() + 0.3) {
+      const [a, b, p, v] = kept[i++]
+      piano.triggerAttackRelease(note(p), Math.max(b - a, 0.05), Math.max(t0 + a, Tone.now()), v / 127)
+    }
+    if (i >= kept.length && Tone.now() > t0 + kept[kept.length - 1][1] + 1) stopReplay()
+  }, 50)
+}
+
 function finish() {
+  heardTo = now()
   running = false
   played.add(sys)
   survey = sys
@@ -640,7 +669,7 @@ function finish() {
   showUsing(null)
   sayPlay()
 }
-$("surveyDone").onclick = () => { survey = null; sayPlay() }
+$("surveyDone").onclick = () => { stopReplay(); survey = null; sayPlay() }
 $("end").onclick = () => { ending = true; post("/end", { stalled }).then(finish) }
 
 show("code")
