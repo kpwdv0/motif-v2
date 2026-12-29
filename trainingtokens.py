@@ -77,7 +77,7 @@ if __name__ == "__main__":
     if mode == "eval":
         res = {}
 
-        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues", "clear", "topw", "whole") and not a.startswith(("secs", "ctx", "lead", "under", "fill"))]:
+        for ckpt in [a for a in sys.argv[2:] if a not in ("full", "long", "exact", "tunes", "test", "cues", "clear", "topw", "whole") and not a.startswith(("secs", "ctx", "lead", "under", "fill", "lr"))]:
             model = load_model(ckpt if ckpt != "base" else None)
             name = os.path.basename(ckpt)
             res[name] = {k: eval_token_model(model, tokenizer, w, base_cfg) for k, w in windows.items()}
@@ -119,7 +119,9 @@ if __name__ == "__main__":
                 layer.forward = lambda *a, f=layer.forward, **k: torch.utils.checkpoint.checkpoint(f, *a, use_reentrant=False, **k)
             # no kv cache in training, otherwise the rerun adds the sequence to it a second time
             model.config.use_cache = False
-        optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=1e-5)
+        # lr3e-6 to fine-tune an already tuned model without it memorizing the training pieces
+        lr = next((float(a[2:]) for a in sys.argv if a.startswith("lr")), 1e-5)
+        optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr)
 
         # picks the best epoch on the fresh windows since that's what switching needs
         history = train_token_model(model, tokenizer, train_pieces, windows["fresh"], cfg, optimizer,
