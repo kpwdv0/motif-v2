@@ -9,7 +9,6 @@ OUT_DIR = r"C:\Users\me\data\maestro-precomputed"
 
 
 def clean_for_json(notes):
-    # json.dump chokes on numpy floats
     res = []
     for note in notes:
         res.append([float(note[0]), float(note[1]), int(note[2])] + ([int(note[3])] if len(note) > 3 else []))
@@ -57,12 +56,12 @@ def precompute_all(maestro_root, output_dir, years=None):
 
         for filename in midi_files:
             path = os.path.join(year_path, filename)
-            piece_id = f"{year}_{filename}"  # filenames repeat across years
+            piece_id = f"{year}_{filename}"
 
             try:
                 examples = precompute_piece(path)
                 if examples is None:
-                    continue  # too short
+                    continue
 
                 out_path = os.path.join(output_dir, f"{piece_id}.json")
                 with open(out_path, "w") as f:

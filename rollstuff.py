@@ -9,12 +9,10 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from doingstuff import loadnotes
 from tokenstuff import notes_to_ids
 
-# plain aria, no motifs: real piano seed, one long generate, saves a midi and a piano roll
-# python rollstuff.py <midi> [checkpoint]
 
 PATH = sys.argv[1]
 CKPT = sys.argv[2] if len(sys.argv) > 2 else None
-START = 30.0  # seconds into the piece
+START = 30.0
 SEED_SECONDS = 20.0
 NEW_TOKENS = 1024
 OUT = "listening"
@@ -41,8 +39,7 @@ if __name__ == "__main__":
     mid_path = os.path.join(OUT, f"roll_{name}.mid")
     tok.decode(out).to_midi().save(mid_path)
 
-    # piano roll, seed in grey, aria in blue
-    seed_end = seed[-1][0] - seed[0][0] + 0.01  # last seed note start, aria's notes come after
+    seed_end = seed[-1][0] - seed[0][0] + 0.01
     notes = [n for inst in pretty_midi.PrettyMIDI(mid_path).instruments for n in inst.notes]
 
     plt.figure(figsize=(16, 5))

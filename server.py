@@ -21,34 +21,24 @@ import listeningtokens as lt
 from listeningtokens import run
 from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
 
-# the site for the study: one person at a time, music keeps going and they drop motifs in or pause whenever.
-# system A and B are our model and plain aria with the exact same generation, which is which gets picked per code
-# and only written to KEY, so the logs don't say
-# python server.py <checkpoint> <port> <guidance> [listeningtokens options]
-# browsers only let a page use a midi keyboard on https or localhost, so open it through ssh -L or tailscale serve
 
 AHEAD = 2.0
-LIMIT = 900.0  # longest session, seconds
-MAX_LEN = 5.0  # longest motif, seconds
-RATE = 50  # requests a second for the whole server, funnel hides who's asking. the page polls 5 a second
-# sha256 of the checkpoint the study uses, the server won't start with a different file
+LIMIT = 900.0
+MAX_LEN = 5.0
+RATE = 50
 CKPT_SHA = "3bf27e3aa437963f9ff2940a95a473b9de209c37cc2dab2c2083ddc4169bccc2"
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "site", "index.html")
-# made once by makekey.py, tests point MOTIF_KEY at their own so they never touch the real one
-OPEN = os.environ.get("MOTIF_OPEN")  # one opening for every session instead of a random test piece
+OPEN = os.environ.get("MOTIF_OPEN")
 KEY = os.environ.get("MOTIF_KEY", os.path.join(HERE, "study-key.json"))
-# plan items are (motif, weight) here
 lt.FADE = True
-# aria never learned the motif prefix or the cues, so pushing it toward them only makes it stall and loop
 PUSH = {k: getattr(lt, k) for k in ["GUIDANCE", "FINISH", "LAND", "PROG", "AHEAD"]}
 PLAIN = {"GUIDANCE": 1.0, "FINISH": 0.0, "LAND": 0, "PROG": False, "AHEAD": False}
 s = {"on": False}
 
 
 def assign(code):
-    # only read here, which label is which and who goes first was all decided before the study
     return json.load(open(KEY)).get(code)
 
 
@@ -66,18 +56,16 @@ def generate():
     plan = [(LIMIT, [], "-")]
 
     def wait(t, notes):
-        # n[4] is the playing velocity when lead or level changed it, a 6th number means it's a motif note place put in
         with lock:
             s["notes"] = [[n[0] - s["gen0"], n[1] - s["gen0"], n[2], n[4] if len(n) > 4 else n[3]] + n[5:6] for n in notes if n[0] > s["gen0"]]
             s["ready"] = t
         while not s["end"]:
             with lock:
                 if time.time() - s["seen"] > 15:
-                    s["end"] = True  # tab got closed
+                    s["end"] = True
                 while s["todo"]:
                     m = s["todo"].pop(0)
                     plan[-1:] = [(t, plan[-1][1], plan[-1][2]), (LIMIT, [] if m is None else [(m, 1)], "-")]
-                # holds here while paused too, since the playback clock stops
                 if t - s["play"] <= AHEAD:
                     return t - s["play"]
             time.sleep(0.02)
@@ -90,7 +78,6 @@ def generate():
     try:
         chunks = run(models[s["model"]], tok, gen_cfg, s["ctx"], plan, int(s["started"]), timed=True, wait=wait)[2]
     except Exception as e:
-        # the page shows it and the session ends, the log below still gets written with what got played
         s["error"] = repr(e)
         raise
     finally:
@@ -106,7 +93,6 @@ def generate():
 
 
 def num(x, lo, hi):
-    # a real finite number in range, or None. bools are ints in python so those don't count
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not lo <= x <= hi:
         return None
     return float(x)
@@ -120,7 +106,6 @@ def arg(q, k, lo, hi):
 
 
 def motif(m):
-    # [[start, end, pitch], ...] from the page, made to start at 0
     if not isinstance(m, list) or not 2 <= len(m) <= 40 or not all(isinstance(x, list) and len(x) == 3 for x in m):
         return None
     if any(num(x[0], 0, 60) is None or num(x[1], 0, 60) is None or x[1] < x[0] or num(x[2], 21, 108) is None or x[2] != int(x[2]) for x in m):
@@ -130,12 +115,10 @@ def motif(m):
 
 
 def done(code, system):
-    # a system that already has a log for this code doesn't start again, move the log out of logs/ to let it
     return os.path.isdir("logs") and any(f.startswith(f"{code}_{system}_") and f.endswith(".json") for f in os.listdir("logs"))
 
 
 def limited(bucket, rate, now):
-    # bucket = [tokens, last time], refills at rate per second up to rate
     bucket[0] = min(rate, bucket[0] + (now - bucket[1]) * rate)
     bucket[1] = now
     if bucket[0] < 1:
@@ -146,11 +129,10 @@ def limited(bucket, rate, now):
 
 lock = threading.Lock()
 hits = [RATE, time.time()]
-bad = []  # times of unknown codes, so 4 digit codes can't be guessed one by one
+bad = []
 
 
 class H(BaseHTTPRequestHandler):
-    # slow connections let go after 10 s, and no python version in the server header
     timeout = 10
     server_version = ""
     sys_version = ""
@@ -174,12 +156,10 @@ class H(BaseHTTPRequestHandler):
         pass
 
     def mine(self):
-        # only the page that started the session gets to see or change it
         t = self.headers.get("X-Session", "")
         return bool(s.get("token")) and secrets.compare_digest(t.encode(), s["token"].encode())
 
     def guess(self, code):
-        # unknown codes count toward a limit for everyone, an hour of 30 wrong ones closes start and order for a while
         now = time.time()
         bad[:] = [x for x in bad if now - x < 3600]
         if len(bad) >= 30:
@@ -224,7 +204,6 @@ class H(BaseHTTPRequestHandler):
                 if not self.mine():
                     return self.reply({"error": "not your session"}, 403)
                 since = arg(q, "since", 0, len(s["notes"]))
-                # playback only goes forward, and never past how long it's been since the start
                 play = arg(q, "play", s["play"] - 0.5, min(LIMIT, time.time() - s["started"] + 1))
                 if since is None or since != int(since) or play is None:
                     return self.reply({"error": "bad since or play"}, 400)
@@ -239,7 +218,6 @@ class H(BaseHTTPRequestHandler):
                     return
             return self.reply({"first": assign(code)["first"]})
         if u.path.startswith("/vendor/"):
-            # tone.js and the piano samples, served from here so the page never loads anything from other sites
             root = os.path.join(HERE, "site", "vendor")
             f = os.path.normpath(os.path.join(root, u.path[len("/vendor/"):]))
             if f.startswith(root + os.sep) and os.path.isfile(f):
@@ -273,7 +251,6 @@ class H(BaseHTTPRequestHandler):
                     return self.reply({"error": "a session is already running", "busy": True}, 409)
                 if done(code, system):
                     return self.reply({"error": f"system {system} is already done for this code"}, 409)
-                # same starting music for both systems of one code
                 if OPEN:
                     o = json.load(open(OPEN))
                     piece, cut, ctx = o["piece"], o["cut"], o["ctx"]
@@ -312,7 +289,6 @@ class H(BaseHTTPRequestHandler):
                     m = lt.fit_tempo(s["ctx"] + [[n[0] + g, n[1] + g, n[2], n[3]] for n in s["notes"]], m, 60 / bpm)
                 s["presses"].append({"t": t, "slot": slot, "how": how, "bpm": bpm, "drawn": drawn, "motif": m})
                 s["todo"].append(m)
-                # the page needs the stretched one to know when it gets played
                 return self.reply({"ok": True, "motif": m})
             if self.path == "/pause":
                 if t is None or not isinstance(d.get("paused"), bool):
@@ -338,7 +314,6 @@ if __name__ == "__main__":
     models["trained"].load_state_dict(torch.load(ckpt, weights_only=True))
     models["trained"] = models["trained"].to("cuda", torch.bfloat16).eval()
 
-    # test split, nothing got tuned on it
     root = os.path.join(DATA, "maestro-v3.0.0")
     pieces = load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "test", os.path.join(DATA, "token-cache-test.pkl"))
     cfg = {**CFG, "full_context": lt.FULL}
@@ -346,14 +321,11 @@ if __name__ == "__main__":
         cfg.update(motif_len=14, target_seconds=6.0)
     if lt.LONG or lt.EXACT:
         relength_motifs(pieces, cfg["motif_len"], lt.EXACT, min_seconds=lt.TUNES, seconds=lt.SECS)
-    # ctx30 only changes how far back it looks while generating, the opening stays 10 s like in the tests
     gen_cfg = {**cfg, "context_seconds": lt.CTX} if lt.CTX else cfg
-    # what actually ran goes in every log, not just the command line
     git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip() or None
     about = {"checkpoint": ckpt, "sha256": sha, "git": git, "args": sys.argv[1:], "gen_cfg": gen_cfg,
              "lt": {k: v for k, v in vars(lt).items() if k.isupper() and isinstance(v, (int, float, str, bool, type(None)))}}
 
-    # the menu is motifs from those pieces that fit in 5 s and the 2 octave roll, without grace notes or big jumps
     menu = []
     for p in pieces:
         for k, ps in p["motifs"].items():
@@ -365,6 +337,5 @@ if __name__ == "__main__":
     print(ckpt, about["sha256"][:12], "key", KEY, "with", len(json.load(open(KEY))), "codes", flush=True)
     print("settings", json.dumps(about["lt"]), flush=True)
     print(len(menu), "menu motifs, listening on", port, flush=True)
-    # the page asks for 30 piano samples at once, the default queue of 5 drops some and funnel says 502
     ThreadingHTTPServer.request_queue_size = 64
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

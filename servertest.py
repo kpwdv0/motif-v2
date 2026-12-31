@@ -10,8 +10,6 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 
-# checks the study server's request handling without a gpu: the model, tokenizer and music code are fakes
-# python servertest.py
 
 tmp = tempfile.mkdtemp()
 for name in ["torch", "transformers", "pretty_midi", "listeningtokens", "tokenstuff"]:
@@ -125,7 +123,6 @@ check("logged presses", [(p["slot"], p["how"]) for p in log["presses"]], [(1, "d
 check("logged stalled", log["stalled"], 1.5)
 check("restart a finished system", req("/start", {"code": "T1", "system": "A"})[0], 409)
 
-# two starts at once, only one gets through
 res = []
 ts = [threading.Thread(target=lambda: res.append(req("/start", {"code": "T2", "system": "A"})[0])) for _ in range(2)]
 for t in ts:

@@ -12,21 +12,16 @@ from listeningtokens import run
 from strictstuff import find_runs
 from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, foreign_motifs
 
-# like livestuff but the motifs look like ones drawn on the study page (16th notes on the c3-c5 grid at some slider speed)
-# and the plan starts empty with a fresh motif per press, same as server.py
-# python drawn.py <checkpoint or base> <pieces> <guidance> [listeningtokens options]
 
 LENGTH = 120.0
 PRESSES = [] if os.environ.get("NOPRESS") else [(1.0 + 30 * i, i % 2) for i in range(4)]
 AHEAD = 2.0
-# the test split only gets run once, with everything frozen
 SPLIT = os.environ.get("MOTIF_SPLIT", "validation")
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 lt.FADE = True
 
 
 def drawn(m, rng):
-    # snap to 16ths at a slider speed, move octaves into the grid, cut to 2 bars
     bpm = rng.randrange(96, 164, 4)
     q = 60 / bpm / 4
     t0 = m[0][0]
@@ -73,7 +68,6 @@ def live(model, tok, cfg, ctx, motifs, seed):
 
 
 def fit(notes, mel):
-    # of the other notes sounding when each melody note starts, how many make a consonant interval with it
     keys = {(round(x[0], 3), x[2]) for x in mel}
     good = tot = 0
     for f in mel:
@@ -116,7 +110,6 @@ if __name__ == "__main__":
         g, t = fit(notes, placed)
         tot["fit"][0] += g
         tot["fit"][1] += t
-        # real music's melody = the top note of each onset
         real = [list(n) + [80] if len(n) == 3 else list(n) for n in w["context_notes"]]
         tops = {}
         for x in real:
@@ -127,7 +120,6 @@ if __name__ == "__main__":
         tot["real"][1] += t
         keys = {(round(x[0], 3), x[2]) for x in placed}
 
-        # each press counts the stretched motif it actually sent, until the next press
         part = comp = 0
         for i, (t, k, m) in enumerate(cued):
             end = cued[i + 1][0] if i + 1 < len(cued) else t + 30
@@ -138,7 +130,6 @@ if __name__ == "__main__":
             part += len(p)
             comp += len(find_runs(span, m, True, keep=0.99))
             tot["first"].append(p[0] - t if p else None)
-        # with cue: start to start of what got put in, and the best score of the chunks where it could go in
         starts = []
         for x in sorted(placed):
             if not starts or x[0] - last > 1.0:

@@ -5,15 +5,13 @@ import sys
 import matplotlib.pyplot as plt
 import pretty_midi
 
-# a little listening pack for one piece: both motifs, every version as midi + piano roll, and one quick file with the highlights
-# python packstuff.py <listening-tokens json> <piece> [out folder] [only this version, like "A B A blend"]
 
 PATH = sys.argv[1]
 PIECE = int(sys.argv[2])
 OUT = sys.argv[3] if len(sys.argv) > 3 else "pack"
 ONLY = sys.argv[4] if len(sys.argv) > 4 else None
 COLORS = {"-": "white", "A": "#cfe3ff", "B": "#ffd9c2", "AB": "#e8dcf5", "BA": "#e8dcf5"}
-GAP = 2.0  # seconds of quiet between parts of the quick file
+GAP = 2.0
 
 
 def write_midi(notes, path):
@@ -27,7 +25,6 @@ def write_midi(notes, path):
 
 
 def motif_notes(m, times=2):
-    # motifs are short so play them twice
     t0 = m[0][0]
     span = m[-1][1] - t0 + 0.6
     return [[s - t0 + r * span, e - t0 + r * span, p, 90] for r in range(times) for s, e, p in m]
@@ -55,13 +52,11 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     w = json.load(open(PATH))[PIECE]
 
-    # motifs
     a = motif_notes(w["a"])
     b = motif_notes(w["b"])
     write_midi(a, os.path.join(OUT, "01_motif_A.mid"))
     write_midi(b, os.path.join(OUT, "02_motif_B.mid"))
 
-    # every version, times start at 0 where the real piano starts
     versions = []
     for i, v in enumerate(w["versions"]):
         if ONLY and v["name"] != ONLY:
@@ -80,10 +75,8 @@ if __name__ == "__main__":
         switches = [f"{c['label']} at {c['start']:.1f}s" for j, c in enumerate(chunks) if j == 0 or c["label"] != chunks[j - 1]["label"]]
         print(f"{name}: real piano until {gen:.1f}s, ends {end:.1f}s, {', '.join(switches)}")
 
-    # one picture with everything
     fig, axes = plt.subplots(len(versions) + 1, 1, figsize=(16, 3 * len(versions) + 2.5))
 
-    # b goes right after a
     gap = a[len(w["a"]) - 1][1] + 0.5
     draw_motif(axes[0], [[s, e, p, v] for s, e, p, v in a[:len(w["a"])]], "#3b7dd8")
     draw_motif(axes[0], [[s + gap, e + gap, p, v] for s, e, p, v in b[:len(w["b"])]], "#e0702a")
@@ -104,7 +97,6 @@ if __name__ == "__main__":
     if ONLY:
         sys.exit()
 
-    # quick file: A, B, then the A B A cut version
     cut = next(x for x in versions if x[0] == "A B A cut")
     quick = a + [[s + a[-1][1] + GAP, e + a[-1][1] + GAP, p, v] for s, e, p, v in b]
     shift = quick[-1][1] + GAP

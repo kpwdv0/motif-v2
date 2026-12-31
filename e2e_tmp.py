@@ -7,7 +7,6 @@ import time
 import urllib.request
 
 U = "http://localhost:8765"
-# keep any real study key and logs out of the way while testing
 for f in ("study-key.json", "logs"):
     if os.path.exists(f):
         shutil.move(f, f + ".real")
@@ -34,7 +33,6 @@ for system in ("A", "B"):
         play = time.time() - start
         r = call(f"/poll?play={play:.2f}&since={notes}")
         notes += len(r["notes"])
-        # music is behind if the server hasn't made it up to where playback is
         if r["ready"] < play:
             behind += time.time() - last
         last = time.time()

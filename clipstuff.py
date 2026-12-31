@@ -8,15 +8,12 @@ import pretty_midi
 from doingstuff import too_samey
 from strictstuff import b_section, find_runs, strict
 
-# finds the best A B A clips and saves each one in its own folder: the clip, each motif on its own, and a piano roll with motif notes colored
-# python clipstuff.py <listening-tokens json> [how many] [out folder] [keys]
-# keys = for runs with fitkey, the motif counts in any key since it got moved on purpose
 
 PATH = sys.argv[1]
 HOW_MANY = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 OUT = sys.argv[3] if len(sys.argv) > 3 else "clips"
 KEYS = "keys" in sys.argv[4:]
-LEAD = 3.0  # seconds of real piano before the model takes over
+LEAD = 3.0
 BANDS = {"-": "white", "A": "#e6f0ff", "B": "#fff0e6", "AB": "#f2ecf8", "BA": "#f2ecf8"}
 
 
@@ -31,7 +28,6 @@ def save_midi(notes, path):
 
 
 def section_scores(w):
-    # how well B came out in the B part, and A in the A parts, for the hard cut version
     v = {x["name"]: x for x in w["versions"]}["A B A cut"]
     lo, hi = b_section(v)
     gen = v["gen_start"]
@@ -42,7 +38,6 @@ def section_scores(w):
 
 
 def stuck(w):
-    # fewest different pitches the model plays in any 10 s, really low means it got stuck on a note
     v = {x["name"]: x for x in w["versions"]}["A B A cut"]
     on = sorted((n[0], n[2]) for n in v["notes"] if n[0] >= v["gen_start"])
     low, t = 99, v["gen_start"]
@@ -64,11 +59,9 @@ def draw(w, v, title, path):
     end = max(n[1] for n in notes)
     chunks = v["chunks"]
 
-    # only look for motifs in what the model played
     model = [i for i, n in enumerate(notes) if n[0] >= LEAD]
     sub = [notes[i] for i in model]
     color = {}
-    # same pitch or whole octaves up or down still counts, any key with keys
     for runs, c in ((find_runs(sub, w["a"], True, not KEYS), "#2f6fd6"), (find_runs(sub, w["b"], True, not KEYS), "#e0661f")):
         for run in runs:
             for i in run:
@@ -76,7 +69,6 @@ def draw(w, v, title, path):
 
     fig, ax = plt.subplots(figsize=(18, 6))
 
-    # light bands for which motif the model was given
     for j, c in enumerate(chunks):
         stop = chunks[j + 1]["start"] - t0 if j + 1 < len(chunks) else end
         ax.axvspan(c["start"] - t0, stop, color=BANDS[c["label"]], zorder=0)
@@ -106,7 +98,6 @@ def draw(w, v, title, path):
 if __name__ == "__main__":
     data = json.load(open(PATH))
 
-    # skip trills, the old check missed them on 14 note motifs
     samey = lambda m: too_samey([b[2] - a[2] for a, b in zip(m, m[1:])])
     scores = [(section_scores(w), i) for i, w in enumerate(data) if not stuck(w) and not samey(w["a"]) and not samey(w["b"])]
     scores.sort(key=lambda x: x[0][0] + x[0][1], reverse=True)
@@ -125,7 +116,6 @@ if __name__ == "__main__":
         title = f"piece {i}: A then B then A (red line = model takes over)"
         na, nb = draw(w, v, title, os.path.join(folder, "piano_roll.png"))
 
-        # same piece with the blended handover, to compare
         vb = {x["name"]: x for x in w["versions"]}["A B A blend"]
         t0 = vb["gen_start"] - LEAD
         save_midi([[s - t0, e - t0, p, vel] for s, e, p, vel in vb["notes"] if s >= t0], os.path.join(folder, "clip_blend.mid"))

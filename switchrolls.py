@@ -5,8 +5,6 @@ import sys
 import matplotlib.pyplot as plt
 import pretty_midi
 
-# piano rolls + midi for the switching runs, one png per piece with every version stacked
-# python switchrolls.py <listening-tokens json> [pieces]
 
 PATH = sys.argv[1]
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 4
@@ -36,7 +34,6 @@ if __name__ == "__main__":
             notes = [n for n in v["notes"] if n[1] > t0]
             chunks = v["chunks"]
 
-            # shade each chunk by which motif was on
             for j, c in enumerate(chunks):
                 stop = chunks[j + 1]["start"] if j + 1 < len(chunks) else max(n[1] for n in notes)
                 ax.axvspan(c["start"] - t0, stop - t0, color=COLORS[c["label"]])

@@ -11,11 +11,11 @@ def loadnotes(midi_path):
         for note in instrument.notes:
             notes.append((note.start,note.end,note.pitch,note.velocity))
 
-    notes.sort(key=lambda n: (n[0],-n[2])) #(start,pitch)
+    notes.sort(key=lambda n: (n[0],-n[2]))
     return notes
 
 def skyline_melody(notes, maxgap = 0.5):
-    events = sorted(notes, key = lambda n: n[0]) #sort js in case idk
+    events = sorted(notes, key = lambda n: n[0])
 
     melody = []
     active = []
@@ -45,7 +45,6 @@ def skyline_melody(notes, maxgap = 0.5):
         if closeaft or closebef:
             filtered.append(note)
     return filtered
-
 
 
 r"""
@@ -107,7 +106,6 @@ def note_transitions(melody):
         else:
             contour = 0
 
-        # rhythm, duration vs the previous note
         prev_dur = prev_end - prev_start
         curr_dur = curr_end - curr_start
 
@@ -133,7 +131,6 @@ def find_motifs(melody, window_size=4):
         window = tuple(signatures[i:i + window_size])
         occurrences[window].append(i)
 
-    # only keep repeats, and no trills
     motifs = {
         pattern: positions
     for pattern, positions in occurrences.items()
@@ -145,12 +142,10 @@ def find_motifs(melody, window_size=4):
 def build_training_examples(melody, motifs, num_cuts=4, min_context=20, min_target=20):
     examples = []
 
-    # where the cut is allowed to land
     earliest_cut = min_context
     latest_cut = len(melody) - min_target
 
     if earliest_cut >= latest_cut:
-        # too short
         return examples
 
     for _ in range(num_cuts):
@@ -175,7 +170,6 @@ def build_training_examples(melody, motifs, num_cuts=4, min_context=20, min_targ
 
 
 def build_training_examples_polyphonic(raw_notes, melody, motifs, num_cuts=4, min_context=20, min_target=20):
-    # same as above but the target is every note after the cut, not just melody
     if len(melody) < min_context + min_target:
         return []
 
@@ -192,7 +186,6 @@ def build_training_examples_polyphonic(raw_notes, melody, motifs, num_cuts=4, mi
 
         context = melody[:cut_idx]
 
-        # everything after the cut, all voices
         target = [n for n in raw_notes if n[0] >= cut_time]
 
         if len(context) < 2 or len(target) < 2:
@@ -215,15 +208,12 @@ def build_training_examples_polyphonic(raw_notes, melody, motifs, num_cuts=4, mi
 
 
 def build_token_concatenated_example(raw_notes, melody, motifs, tokenizer, context_seconds=16.0, target_seconds=4.0):
-    # magenta rt style, one flat sequence: [motif] [delimiter] [context] [target], no gate
-    # 16s context is a rough "8 bars" since there's no bar info in the data
     from motifattention import notes_to_token_ids
     import torch
 
     if not motifs or not melody:
         return None
 
-    # just use the first motif
     first_pattern, positions = next(iter(motifs.items()))
     motif_start_idx = positions[0]
     motif_notes = melody[motif_start_idx:motif_start_idx + 7]
@@ -255,7 +245,6 @@ def build_token_concatenated_example(raw_notes, melody, motifs, tokenizer, conte
 
     full_sequence = torch.cat([motif_token_ids, delimiter_tensor, context_target_ids])
 
-    # where the target starts in token space, so the loss can skip everything before it
     target_start_index = motif_token_ids.shape[0] + 1 + context_only_ids.shape[0]
 
     return {
@@ -266,8 +255,6 @@ def build_token_concatenated_example(raw_notes, melody, motifs, tokenizer, conte
 
 
 def is_periodic(pattern):
-    # catches trills, e.g. up down up down
-    # the period doesn't have to divide the length, 13 steps never got caught before
     n = len(pattern)
     for period in range(1, n // 2 + 1):
         if all(pattern[i] == pattern[i - period] for i in range(period, n)):
@@ -276,8 +263,6 @@ def is_periodic(pattern):
 
 
 def too_samey(steps):
-    # trills and figures that almost repeat (a trill with a turn at the end, arpeggios over and over),
-    # or that only use a few notes
     for p in range(1, 5):
         if sum(steps[i] == steps[i - p] for i in range(p, len(steps))) >= 0.8 * (len(steps) - p):
             return True

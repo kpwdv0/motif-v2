@@ -1,16 +1,13 @@
 import json
 import sys
 
-# strict check for the switching runs: did the motif come out with the same notes and a similar rhythm
-# python strictstuff.py <listening-tokens json>
 
-TOL = 0.3  # each gap can be off by this much (or 80 ms)
-KEEP = 0.6  # a run counts as the motif if this much of it is there
-NEAR = 3  # for loose, how many semitones off a changed note can be
+TOL = 0.3
+KEEP = 0.6
+NEAR = 3
 
 
 def strict(notes, m, transpose=False, tol=TOL):
-    """best share of the motif's notes found in order, exact pitch, each gap within TOL of the motif's gap"""
     on = sorted((n[0], n[2]) for n in notes)
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
     best = 0
@@ -20,7 +17,6 @@ def strict(notes, m, transpose=False, tol=TOL):
         if not transpose and p0 != m[0][2]:
             continue
 
-        # missed notes are skipped, the next one is expected that much later
         hit, last, owed = 1, t0, 0.0
         for k, g in enumerate(gaps):
             owed += g
@@ -39,8 +35,6 @@ def strict(notes, m, transpose=False, tol=TOL):
 
 
 def loose(notes, m):
-    """like strict in any key but a note also counts if it goes the same way (up / down) as the motif,
-    so a variation with some notes changed (by up to NEAR) still scores. returns (share that goes the right way, share that's exact)"""
     on = sorted((n[0], n[2]) for n in notes)
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
     sign = lambda x: (x > 0) - (x < 0)
@@ -58,7 +52,6 @@ def loose(notes, m):
                      and sign(p - prev) == sign(m[k + 1][2] - m[lastk][2])]
 
             if found:
-                # closest to the note the motif would have played
                 t, p = min(found, key=lambda x: (abs(x[1] - want_p), abs(x[0] - want)))
                 hit += 1
                 same += p == want_p
@@ -71,8 +64,6 @@ def loose(notes, m):
 
 
 def find_runs(notes, m, transpose=False, octaves=False, tol=TOL, keep=KEEP):
-    """every place the motif shows up (same pitches, similar gaps), as lists of note indexes.
-    transpose = in any key, octaves = only whole octaves up or down, tol and keep are for a stricter check"""
     order = sorted(range(len(notes)), key=lambda i: notes[i][0])
     gaps = [b[0] - a[0] for a, b in zip(m, m[1:])]
     runs = []
@@ -84,7 +75,6 @@ def find_runs(notes, m, transpose=False, octaves=False, tol=TOL, keep=KEEP):
         if octaves and shift % 12:
             continue
 
-        # same walk as strictstuff, but keep which notes were hit
         run, last, owed = [i0], notes[i0][0], 0.0
         for k, g in enumerate(gaps):
             owed += g
@@ -101,7 +91,6 @@ def find_runs(notes, m, transpose=False, octaves=False, tol=TOL, keep=KEEP):
         if len(run) >= keep * len(m):
             runs.append(run)
 
-    # longest runs first, and no note gets used twice
     used, keep = set(), []
     for run in sorted(runs, key=len, reverse=True):
         if not used & set(run):
@@ -111,7 +100,6 @@ def find_runs(notes, m, transpose=False, octaves=False, tol=TOL, keep=KEEP):
 
 
 def b_section(v):
-    # from the first B chunk to the end of the last one
     chunks = v["chunks"]
     ends = [c["start"] for c in chunks[1:]] + [1e9]
     spans = [(c["start"], e) for c, e in zip(chunks, ends) if c["label"] == "B"]

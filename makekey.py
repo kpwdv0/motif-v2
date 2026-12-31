@@ -3,9 +3,6 @@ import json
 import random
 import sys
 
-# writes the study key once: for each code which label is our model and which system goes first.
-# trained goes first for exactly half, and A is ours for about half, so neither the label nor the order gives it away
-# python makekey.py <out.json> <codes.csv or codes...>
 
 out, rest = sys.argv[1], sys.argv[2:]
 if len(rest) == 1 and rest[0].endswith(".csv"):

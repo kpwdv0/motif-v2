@@ -9,10 +9,10 @@ from computingstuff import clean_for_json
 from doingstuff import loadnotes, skyline_melody, build_training_examples_polyphonic, is_periodic
 
 MODEL = "claude-opus-5-5"
-MIDI_DIR = "maestro_subset"  # can also point at the full maestro folder, year folders work
+MIDI_DIR = "maestro_subset"
 OUT_DIR = "llm-precomputed"
-WORKERS = 3  # plan limits, don't go too wild
-MAX_FAILS = 6  # this many fails in a row probably means the usage limit hit
+WORKERS = 3
+MAX_FAILS = 6
 MIN_LEN = 3
 MAX_LEN = 12
 
@@ -50,7 +50,6 @@ SCHEMA = {
 
 
 def find_midis(midi_dir):
-    # piece ids match computingstuff ("2018_MIDI-....midi") so load_maestro_splits still works
     res = []
 
     for root, _, files in os.walk(midi_dir):
@@ -66,7 +65,6 @@ def find_midis(midi_dir):
 
 
 def ask_claude(melody):
-    # goes through claude code so it uses the claude.ai plan instead of an api key
     lines = "\n".join(f"{i} {p} {s:.2f} {e - s:.2f}" for i, (s, e, p) in enumerate(melody))
     prompt = PROMPT.format(melody=lines, min_len=MIN_LEN, max_len=MAX_LEN)
 
@@ -80,7 +78,7 @@ def ask_claude(melody):
         "--no-session-persistence",
     ]
 
-    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}  # otherwise it bills the key
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
 
     try:
@@ -102,7 +100,6 @@ def intervals(melody, start, length):
 
 
 def check_motif(melody, m):
-    """keeps the spots that really match claude's motif, plus exact repeats it missed"""
     length = m["length"]
     if not MIN_LEN <= length <= MAX_LEN:
         return None
@@ -113,9 +110,8 @@ def check_motif(melody, m):
 
     ref = intervals(melody, starts[0], length)
     if is_periodic(tuple(ref)):
-        return None  # trill or something
+        return None
 
-    # one interval off is fine, like when the answer comes back tonal
     close = lambda s: sum(a != b for a, b in zip(ref, intervals(melody, s, length))) <= 1
     found = [s for s in starts if close(s)]
 
@@ -141,7 +137,7 @@ def do_piece(piece_id, path):
     melody = skyline_melody(notes)
 
     if len(melody) < 40:
-        return  # too short for the 20/20 buffers anyway
+        return
 
     try:
         found = ask_claude(melody)
@@ -167,7 +163,7 @@ def do_piece(piece_id, path):
         if starts is None:
             continue
 
-        key = f"{len(motifs)}_{m['name']}"  # names can repeat
+        key = f"{len(motifs)}_{m['name']}"
         motifs[key] = starts
         lens[key] = m["length"]
 
@@ -196,7 +192,6 @@ def do_piece(piece_id, path):
 
 
 def write_index():
-    # rebuilt from whatever is on disk so reruns add up
     files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".json") and f not in ("index.json", "splits.json"))
 
     index = []
@@ -209,7 +204,6 @@ def write_index():
             num = len(json.load(fh))
 
         index.append({"piece_id": piece_id, "num_examples": num, "file": f})
-        # for the full maestro use load_maestro_splits instead, this is for the subset
         splits[piece_id] = "validation" if i % 20 == 0 else "test" if i % 20 == 1 else "train"
 
     with open(os.path.join(OUT_DIR, "index.json"), "w") as f:

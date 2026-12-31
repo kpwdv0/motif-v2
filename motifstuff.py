@@ -5,11 +5,9 @@ import torch
 from torch.utils.data import Dataset
 from torch.nn.utils.rnn import pad_sequence
 
-PAD_VALUE = 128  # one past the midi range (0-127)
+PAD_VALUE = 128
 
 
-# raw pitches, not aria tokens, so training doesn't use this. keeping it in case
-# i want a pitch level version later
 class MotifDataset(Dataset):
 
     def __init__(self, precomputed_dir):
@@ -19,7 +17,6 @@ class MotifDataset(Dataset):
         with open(index_path) as f:
             self.piece_index = json.load(f)
 
-        # example index -> (file, position in that file)
         self.flat_index = []
         for entry in self.piece_index:
             for local_i in range(entry["num_examples"]):

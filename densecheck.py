@@ -5,7 +5,6 @@ from dpostuff import load_model, new_notes, ROOT, DATA
 from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window, with_motifs
 import os
 
-# notes per second and seconds covered in 180 new tokens, old model vs dpo, same windows and seeds
 tok = AutoTokenizer.from_pretrained(MODEL, revision=REV, trust_remote_code=True)
 cfg = {**CFG, "full_context": True, "motif_len": 14, "target_seconds": 6.0, "fresh": True}
 pieces = load_pieces(ROOT, os.path.join(ROOT, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))

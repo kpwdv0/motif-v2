@@ -31,18 +31,14 @@ HOLD = 0.1
 LONG = 30.0
 CHUNK = 60
 SEG = 10.0
-# ctx30 = tries and training with 30 s of context, for checkpoint_mixed30
 CTX = next((float(a[3:]) for a in sys.argv if a.startswith("ctx")), 0)
 PER = 2 if CTX else 6
-# placed = the motif goes into the context as the melody first, like the study, and the reward is for bringing it back
-# clear = placed, but the reward only counts whole returns minus a scrambled copy's, how clearly they come out as the melody,
-# how well the notes under them fit, and it gets docked for density and for moving away from the starting model
 CLEAR = "clear" in sys.argv
 PLACED = "placed" in sys.argv or CLEAR
 SAVE = "dpo_cleartries.pt" if CLEAR else "dpo_placedtries.pt" if PLACED else "dpo_longtries.pt"
-GAP = 4.0  # seconds from one return to the next for both to count
-MOST = 9.0  # notes/s, over this the reward drops whatever the opening was
-KL = 1.0  # per token log prob over the starting model, taken off the reward
+GAP = 4.0
+MOST = 9.0
+KL = 1.0
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
 ROOT = os.path.join(DATA, "maestro-v3.0.0")
 
@@ -98,7 +94,6 @@ def reward(metric, ctx, new, m):
             fit = score_midi(path, metric, segments=[max(cut - 10, 0), cut, cut, cut + 6])["similarity"]
     finally:
         os.remove(path)
-    # pretty_midi times are numpy floats, and torch.load won't take those back
     return {"few": False, "hit": float(hit), "fit": float(fit), "again": int(again), "dense": float(dense)}
 
 
@@ -166,7 +161,6 @@ def sample(model, prompts, n, temperature=0.9):
 
 
 def segs(metric, notes, t0):
-    """consistency and diversity over the three 10 s pieces after t0, None if one of them is empty"""
     if any(not any(t0 + a <= n[0] < t0 + a + SEG for n in notes) for a in (0, SEG, 2 * SEG)):
         return None
     with tempfile.NamedTemporaryFile(suffix=".mid", delete=False) as f:
@@ -195,8 +189,6 @@ def long_reward(metric, ctx, new, m):
     hit = max(0.0, 1 - (starts[0] - t0) / 6) if starts else 0.0
     again = sum(0.5 < b - a < REST for a, b in zip(starts, starts[1:]))
     if PLACED:
-        # any key, and most of it is enough so changed versions count too. returns closer than 2 s are one return
-        # every note at the same pitch is just a copy, that gets half
         back, got = [], 0
         for r in sorted(find_runs(notes, m, True), key=lambda r: min(notes[i][0] for i in r)):
             a = min(notes[i][0] for i in r)
@@ -205,7 +197,6 @@ def long_reward(metric, ctx, new, m):
                 got += 0.5 if len(r) == len(m) and notes[r[0]][2] == m[0][2] else 1
         hit, again = min(got, 3) / 3, 0
     ratio = len(new) / max(max(n[0] for n in new) - t0, 1.0) / (len(ctx) / max(t0 - ctx[0][0], 1.0))
-    # too sparse is punished too, grpo run 1 got its consistency up by playing half as many notes
     dense = 2 * min(max(ratio - DENSE, 0.0) + 4 * max(SPARSE - ratio, 0.0), 1.0)
     s = segs(metric, new, t0)
     if s is None:
@@ -214,7 +205,6 @@ def long_reward(metric, ctx, new, m):
 
 
 def returns(notes, m, t0):
-    # whole statements in any key after the placed one, at least GAP apart, up to 3
     got = []
     for r in sorted(find_runs(notes, m, True, keep=0.99), key=lambda r: min(notes[i][0] for i in r)):
         a = min(notes[i][0] for i in r)
@@ -224,8 +214,6 @@ def returns(notes, m, t0):
 
 
 def melody(notes, r):
-    # how much a statement is the melody: its notes are the top line when they start, and the rest of the music
-    # stays a minor 3rd or more under whatever motif note is sounding, so it isn't one more voice in the middle
     mine = {id(notes[i]) for i in r}
     ms = [notes[i] for i in r]
     a, b = ms[0][0], max(x[1] for x in ms)
@@ -245,12 +233,10 @@ def clear_reward(ctx, new, m):
         return {"few": True}
     notes = sorted(ctx + new)
     real = returns(notes, m, t0)
-    # same rhythm and notes in another order, busy music finds that about as often as the real one by luck
     ps = [p for a, b, p in m]
     random.Random(str(m)).shuffle(ps)
     sham = returns(notes, [(a, b, p) for (a, b, _), p in zip(m, ps)], t0)
 
-    # a return only counts all the way when it's the melody, squared so half of a melody is a quarter of the credit
     mr, ms = [melody(notes, r) for r in real], [melody(notes, r) for r in sham]
     fit = []
     for r in real:
@@ -325,7 +311,6 @@ def make_long_tries(n, ckpt):
                     done[i] = True
 
         if CLEAR:
-            # notes and motif kept too, so the reward can change later without making the tries again
             tries = [(clear_reward(ctx, x[len(ctx):], m), c) for x, c in zip(notes, chunks)]
             wins.append({"prefix": prefix, "tries": tries, "real": None, "ctx": ctx, "notes": [x[len(ctx):] for x in notes], "motif": m})
         else:
@@ -381,7 +366,6 @@ def logps(model, batch):
 
 
 def try_logp(model, prefix, chunks, w=None):
-    """summed log prob of a try over its chunks. with w it backprops w times that instead, a few chunks at a time"""
     res = 0.0
     for i in range(0, len(chunks), PER):
         batch = collate([{"prefix": prefix, **c} for c in chunks[i:i + PER]], 2048)
@@ -414,11 +398,9 @@ def train(ckpt, out, lr=1e-6):
         right = [margin(p) > 0 for p in held]
         return sum(right) / max(len(right), 1)
 
-    # one pass only, a second one just memorized the pairs
     print(f"{len(pairs)} train pairs, {len(held)} held out, held out chosen ahead {check():.2f} before", flush=True)
     losses, right, start = [], [], time.time()
     for i, p in enumerate(pairs):
-        # a long try doesn't fit in one pass, so get the margin first, then push each chunk by the dpo loss's slope at that margin
         m = torch.tensor(margin(p))
         loss = -F.logsigmoid(m)
         w = BETA * torch.sigmoid(-m).item()
@@ -448,7 +430,6 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
     random.Random(0).shuffle(wins)
     model = load_model(ckpt).train()
     if CTX:
-        # same as trainingtokens, 30 s chunks only fit with each layer checkpointed and no kv cache
         for layer in model.model.encode_layers:
             layer.forward = lambda *a, f=layer.forward, **k: torch.utils.checkpoint.checkpoint(f, *a, use_reentrant=False, **k)
         model.config.use_cache = False
@@ -460,12 +441,9 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
     optimizer = torch.optim.AdamW(params, lr=lr)
     scheduler = CosineAnnealingLR(optimizer, T_max=len(wins))
 
-    # each try is scored against the other 3 from the same window, so all 4 get used, not just best and worst
     used, start = 0, time.time()
     for i, w in enumerate(wins):
         if CLEAR:
-            # it only gets to farm the reward by moving away from what it started as if the reward is worth it
-            # scored again from the saved notes, so a change to the reward doesn't need new tries
             r = [clear_total(clear_reward(w["ctx"], x, w["motif"]), hw, cw, dw) for x in w["notes"]]
             if len(set(r)) > 1:
                 ns = [sum(len(ch["target"]) for ch in c) for _, c in w["tries"]]
@@ -494,7 +472,6 @@ def grpo(ckpt, out, hw, cw, dw, lr=1e-6):
 
 if __name__ == "__main__":
     if sys.argv[1] == "rescore":
-        # what the current reward makes of the saved tries
         wins = torch.load(SAVE, weights_only=False)
         ps = [clear_reward(w["ctx"], x, w["motif"]) for w in wins for x in w["notes"]]
         ok = [p for p in ps if not p["few"]]

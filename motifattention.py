@@ -13,13 +13,12 @@ import wandb
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from transformers import AutoModelForCausalLM
 
-PAD_ID = 2  # aria's pad token
-MOTIF_LEN = 7  # 6 transitions = 7 notes
+PAD_ID = 2
+MOTIF_LEN = 7
 MAX_TOKENS = 512
 
 
 def note_fields(note):
-    # melody notes have 3 fields, raw notes have velocity too
     if len(note) > 3:
         return note[0], note[1], note[2], note[3]
     return note[0], note[1], note[2], 80
@@ -48,8 +47,6 @@ class MotifCrossAttention(nn.Module):
         return hidden_states + gate * attn_out
 
     def per_token(self, hidden_states, motif_per_token):
-        # each token gets its own motif vector, so a switch can fade instead of cut.
-        # with one key the attention weight is always 1, so mixing vectors = mixing outputs
         b, n, d = hidden_states.shape
         q = hidden_states.reshape(b * n, 1, d)
         kv = motif_per_token[:, :n].reshape(b * n, 1, d)
@@ -68,7 +65,7 @@ class BlockWithMotifAttention(nn.Module):
         self.motif_attn = MotifCrossAttention(hidden_dim, dropout=dropout)
         self.motif_vectors = None
         self.motif_padding_mask = None
-        self.motif_per_token = None  # (1, seq, hidden), only used for blending
+        self.motif_per_token = None
 
     def forward(self, hidden_states, attention_mask=None, **kwargs):
         out = self.original_block(hidden_states, attention_mask, **kwargs)
@@ -90,7 +87,6 @@ class BlockWithMotifAttention(nn.Module):
 
 
 def notes_to_token_ids(notes, tokenizer):
-    # aria's tokenizer only reads files so write a temp midi
     midi = pretty_midi.PrettyMIDI()
     inst = pretty_midi.Instrument(program=0)
     offset = notes[0][0]
@@ -112,23 +108,22 @@ def notes_to_token_ids(notes, tokenizer):
     finally:
         os.remove(tmp_path)
 
-    return res.input_ids  # (1, num_tokens)
+    return res.input_ids
 
 
 def motif_notes_to_vector(motif_notes, tokenizer, model):
     ids = notes_to_token_ids(motif_notes, tokenizer)
 
-    # mean pool the token embeddings (table is frozen)
     with torch.no_grad():
-        embeds = model.model.tok_embeddings(ids.to(model.device))  # (1, num_tokens, 1536)
+        embeds = model.model.tok_embeddings(ids.to(model.device))
         pooled = embeds.mean(dim=1)
 
-    return pooled.squeeze(0)  # (1536,)
+    return pooled.squeeze(0)
 
 
 def get_motif_vecs(example, tokenizer, model, max_motifs=3):
     vecs = []
-    lens = example.get("motif_lens", {})  # claude's motifs aren't all 7 notes
+    lens = example.get("motif_lens", {})
 
     for key, positions in list(example["motifs"].items())[:max_motifs]:
         pos = positions[0]
@@ -224,7 +219,6 @@ def train_one_epoch(model, patched_block, tokenizer, precomputed_dir, optimizer,
                 torch.save(model.state_dict(), checkpoint_path)
                 print(f"  checkpoint saved at example {count}")
 
-    # leftover grads from a partial accumulation
     if count % accumulation_steps != 0:
         optimizer.step()
         optimizer.zero_grad()
@@ -239,7 +233,7 @@ def train_one_epoch(model, patched_block, tokenizer, precomputed_dir, optimizer,
 
 def generate_continuation(model, tokenizer, patched_block, midi_path, num_tokens=100, use_motifs=True, motif_vector=None):
     prompt = tokenizer.encode_from_file(midi_path, return_tensors="pt")
-    input_ids = prompt.input_ids[..., :100]  # first 100 tokens as the seed
+    input_ids = prompt.input_ids[..., :100]
 
     if use_motifs and motif_vector is not None:
         patched_block.motif_vectors = motif_vector.unsqueeze(0).unsqueeze(0)
@@ -296,7 +290,6 @@ def load_maestro_splits(csv_path):
 
     with open(csv_path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            # csv has "2018/MIDI-....midi", the piece ids are "2018_MIDI-....midi"
             piece_id = row["midi_filename"].replace("/", "_")
             splits[piece_id] = row["split"]
 
@@ -374,7 +367,7 @@ def train_on_split_only(model, patched_block, tokenizer, optimizer, precomputed_
 
 
 def eval_on_split_only(model, patched_block, tokenizer, precomputed_dir, splits, target_split="validation", max_examples=100, use_motifs=True):
-    patched_block.motif_padding_mask = None  # can be left over from batched training
+    patched_block.motif_padding_mask = None
 
     with open(os.path.join(precomputed_dir, "index.json")) as f:
         piece_index = json.load(f)
@@ -452,7 +445,6 @@ def build_batch(examples, tokenizer, model, pad_token_id=PAD_ID, max_motifs=3, m
         padded_ids[i, :t.shape[0]] = t
         attention_mask[i, :t.shape[0]] = 1
 
-    # same thing for the motifs
     max_motifs_in_batch = max(m.shape[0] for m in all_motifs)
     hidden_dim = all_motifs[0].shape[1]
     padded_motifs = torch.zeros((n, max_motifs_in_batch, hidden_dim))
@@ -460,7 +452,7 @@ def build_batch(examples, tokenizer, model, pad_token_id=PAD_ID, max_motifs=3, m
 
     for i, m in enumerate(all_motifs):
         padded_motifs[i, :m.shape[0]] = m
-        motif_padding_mask[i, :m.shape[0]] = False  # True = padding
+        motif_padding_mask[i, :m.shape[0]] = False
 
     return padded_ids, attention_mask, padded_motifs, motif_padding_mask
 
@@ -468,7 +460,6 @@ def build_batch(examples, tokenizer, model, pad_token_id=PAD_ID, max_motifs=3, m
 def train_with_epochs(model, patched_block, tokenizer, precomputed_dir, optimizer, splits, num_epochs=3, checkpoint_path="checkpoint.pt", use_wandb=False, wandb_project="motif-memory", wandb_run_name=None, batch_size=4):
     grouped = group_index_by_split(precomputed_dir, splits)
 
-    # load every train example up front so batches can mix pieces
     train_examples = []
     for entry in grouped["train"]:
         with open(os.path.join(precomputed_dir, entry["file"])) as f:
@@ -540,7 +531,6 @@ def train_with_epochs(model, patched_block, tokenizer, precomputed_dir, optimize
         if use_wandb:
             wandb.log({"epoch": epoch, "step": step, "val_loss": val_loss, "val_perplexity": val_ppl})
 
-        # one file per epoch, used to overwrite the same file so only the last epoch survived
         path = checkpoint_path.replace(".pt", f"_epoch{epoch}.pt")
         torch.save(model.state_dict(), path)
         print(f"  saved to {path}")
@@ -552,7 +542,6 @@ def train_with_epochs(model, patched_block, tokenizer, precomputed_dir, optimize
 
 
 def select_fixed_examples(precomputed_dir, splits, n=10, seed=42):
-    # seeded so every run looks at the same examples
     import random
 
     rng = random.Random(seed)
@@ -609,7 +598,6 @@ def notes_to_midi(notes):
 
 
 def visualize_example(example_entry, model, tokenizer, patched_block, output_dir, label):
-    """piano roll + wav of the ground truth and a generated continuation"""
     import soundfile as sf
 
     os.makedirs(output_dir, exist_ok=True)
@@ -617,13 +605,11 @@ def visualize_example(example_entry, model, tokenizer, patched_block, output_dir
     piece_id = example_entry["piece_id"]
     out = lambda name: os.path.join(output_dir, f"{label}_{piece_id}_{name}")
 
-    # melody context + polyphonic target
     truth = example["context"] + example["target"]
     plot_piano_roll(truth, f"{label} ground truth: {piece_id}", out("ground_truth.png"))
 
     motif_vecs = get_motif_vecs(example, tokenizer, model)
 
-    # capped like in training, some pieces blow past aria's 8192 limit
     try:
         context_ids = notes_to_token_ids(example["context"], tokenizer)[:, :MAX_TOKENS]
     except Exception as e:
@@ -641,7 +627,6 @@ def visualize_example(example_entry, model, tokenizer, patched_block, output_dir
     with torch.no_grad():
         generated = model.generate(context_ids, max_new_tokens=100, do_sample=True, temperature=0.9)
 
-    # decode gives a mido file, go through a temp file to get pretty_midi
     mido_midi = tokenizer.decode(generated[0].tolist()).to_midi()
     with tempfile.NamedTemporaryFile(suffix=".mid", delete=False) as tmp:
         tmp_path = tmp.name
@@ -662,16 +647,14 @@ def visualize_example(example_entry, model, tokenizer, patched_block, output_dir
 
 
 def motif_mix(vecs, n, start, seg, fade):
-    """motif vector for every position, segment i uses vecs[i] and switches fade over fade tokens"""
     rows = []
 
     for p in range(n):
-        off = max(p - start, 0)  # the seed just uses the first motif
+        off = max(p - start, 0)
         i = min(off // seg, len(vecs) - 1)
         pos = off - i * seg
         vec = vecs[i]
 
-        # half the fade before the switch, half after
         if fade and i + 1 < len(vecs) and seg - pos <= fade / 2:
             w = 0.5 - (seg - pos) / fade
             vec = (1 - w) * vecs[i] + w * vecs[i + 1]
@@ -681,17 +664,14 @@ def motif_mix(vecs, n, start, seg, fade):
 
         rows.append(vec)
 
-    return torch.stack(rows).unsqueeze(0)  # (1, n, hidden)
+    return torch.stack(rows).unsqueeze(0)
 
 
 def generate_with_motif_switching(model, tokenizer, patched_block, seed_notes, motif_sequence, tokens_per_segment=50, fade=20, temperature=0.9, seed_ids=None):
-    """segment i uses motif_sequence[i]. fade=0 is a hard cut, otherwise motifs blend into each other"""
-    # the tokenizer sometimes orders tokens differently, so pass seed_ids to compare runs fairly
     if seed_ids is None:
         seed_ids = notes_to_token_ids(seed_notes, tokenizer)[:, :MAX_TOKENS]
     ids = seed_ids.to(model.device)
 
-    # the seed can end with an end token, then the model thinks the piece is over
     if ids[0, -1].item() == tokenizer.eos_token_id:
         ids = ids[:, :-1]
 
@@ -702,7 +682,6 @@ def generate_with_motif_switching(model, tokenizer, patched_block, seed_notes, m
     patched_block.motif_vectors = None
     patched_block.motif_padding_mask = None
 
-    # one token at a time with no cache, slower but every token keeps its own motif
     model.eval()
     with torch.no_grad():
         for _ in range(total):
@@ -721,7 +700,6 @@ def generate_with_motif_switching(model, tokenizer, patched_block, seed_notes, m
 
 
 def test_gate_forcing(model, patched_block, tokenizer, seed_notes, motif_notes, gate_override):
-    # gate_override is pre sigmoid, -10 is basically off and +10 basically on
     with torch.no_grad():
         patched_block.motif_attn.gate.fill_(gate_override)
 
@@ -737,7 +715,6 @@ def test_gate_forcing(model, patched_block, tokenizer, seed_notes, motif_notes, 
 
 
 def build_batch_token_concatenated(examples, pad_token_id=PAD_ID, max_seq_len=1024):
-    # labels are -100 before the target so the loss only counts target tokens
     seqs = []
     target_starts = []
 
@@ -766,7 +743,6 @@ def build_batch_token_concatenated(examples, pad_token_id=PAD_ID, max_seq_len=10
 
 
 def train_token_concatenated(model, tokenizer, pieces, optimizer, num_epochs=1, batch_size=4, use_wandb=False, wandb_project="motif-memory", wandb_run_name=None, checkpoint_path="checkpoint_tokens.pt"):
-    """plain aria, no patched block. pieces is a list of (raw_notes, melody, motifs), no precompute for this yet"""
     from doingstuff import build_token_concatenated_example
 
     if use_wandb:

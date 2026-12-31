@@ -10,8 +10,6 @@ DATA = os.path.expanduser("~/data"); root = os.path.join(DATA, "maestro-v3.0.0")
 pieces = {p["key"]: p for p in load_pieces(root, os.path.join(root, "maestro-v3.0.0.csv"), "validation", os.path.join(DATA, "token-cache-validation.pkl"))}
 
 def meter(notes, g):
-    # per 12 s stretch: find the beat, score each beat's accent (loud, bass, chord size), then see whether
-    # accents repeat every 3 or every 4 beats, how strongly, and whether the same bar holds into the next stretch
     out, prev = [], None
     for a in np.arange(g, g + 108, 6):
         ns = [n for n in notes if a <= n[0] < a + 12]

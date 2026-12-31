@@ -1,7 +1,6 @@
 import time, torch
 from transformers import AutoConfig, AutoModelForCausalLM, DynamicCache
 
-# random weights, speed is the same as the real checkpoint
 cfg = AutoConfig.from_pretrained("loubb/aria-medium-base", trust_remote_code=True)
 cfg.initializer_range = 0.02
 for dt in [torch.float32, torch.bfloat16]:

@@ -119,7 +119,6 @@ notes = loadnotes(PATH)
 melody = skyline_melody(notes)
 motifs = find_motifs(melody, window_size=6)
 
-# first motif found
 _, positions = next(iter(motifs.items()))
 motif_notes = melody[positions[0]:positions[0] + 7]
 
@@ -181,7 +180,6 @@ done: 50 examples, avg loss = 2.2513
 
 """
 
-# before/after generation with the trained checkpoint
 patched_block = model.model.encode_layers[14]
 
 model.load_state_dict(torch.load("checkpoint.pt"))
@@ -210,7 +208,6 @@ saved generated_with_motifs.mid and generated_without_motifs.mid
 """
 
 def quick_eval(use_motifs, num_pieces=20):
-    # first 2 examples from the first 20 pieces, just a quick check
     model.eval()
     total_loss = 0.0
     count = 0
@@ -267,11 +264,9 @@ quick eval: 40 examples, avg loss = 2.7282
 
 """
 
-# gate after training
 gate_value = torch.sigmoid(patched_block.motif_attn.gate).item()
 print(f"trained gate value: {gate_value:.4f}")
 
-# loss with motifs on vs off
 count_with, loss_with, ppl_with = quick_eval(use_motifs=True)
 count_without, loss_without, ppl_without = quick_eval(use_motifs=False)
 
@@ -541,7 +536,6 @@ for split_name in ["train", "validation", "test"]:
         visualize_example(example_entry, best_model, tokenizer, best_patched_block, r"C:\Users\me\motif\visualizations_v2_best", label=split_name)
 """
 
-# reload the best checkpoint (earlier blocks might have been run out of order)
 best_model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, trust_remote_code=True)
 for p in best_model.model.tok_embeddings.parameters():
     p.requires_grad = False
@@ -550,13 +544,11 @@ best_patched_block = best_model.model.encode_layers[14]
 best_model.load_state_dict(torch.load("checkpoint_epochs_v2_epoch1.pt"))
 print("loaded checkpoint_epochs_v2_epoch1.pt")
 
-# two hand written motifs: A (C-E-G-C arpeggio), B (descending, higher)
-seed_notes = melody[:100]  # first 100 melody notes as the seed
+seed_notes = melody[:100]
 
-motif_a = [(0.0, 0.3, 60), (0.3, 0.6, 64), (0.6, 0.9, 67), (0.9, 1.2, 60)]  # C-E-G-C
-motif_b = [(0.0, 0.2, 72), (0.2, 0.4, 69), (0.4, 0.6, 65), (0.6, 0.8, 60)]  # descending, higher register
+motif_a = [(0.0, 0.3, 60), (0.3, 0.6, 64), (0.6, 0.9, 67), (0.9, 1.2, 60)]
+motif_b = [(0.0, 0.2, 72), (0.2, 0.4, 69), (0.4, 0.6, 65), (0.6, 0.8, 60)]
 
-# switch motifs mid generation: A, B, A
 result_ids, _ = generate_with_motif_switching(
     best_model, tokenizer, best_patched_block, seed_notes,
     motif_sequence=[motif_a, motif_b, motif_a],
@@ -566,7 +558,6 @@ result_ids, _ = generate_with_motif_switching(
 tokenizer.decode(result_ids[0].tolist()).to_midi().save("motif_switching_demo.mid")
 print("saved motif_switching_demo.mid")
 
-# does forcing the gate to either extreme change the output, whatever value it learned?
 logits_off = test_gate_forcing(best_model, best_patched_block, tokenizer, seed_notes, motif_a, gate_override=-10.0)
 logits_on = test_gate_forcing(best_model, best_patched_block, tokenizer, seed_notes, motif_a, gate_override=10.0)
 

@@ -12,28 +12,21 @@ from listeningtokens import pick_other_motif, run
 from strictstuff import find_runs
 from tokenstuff import MODEL, REV, CFG, load_pieces, relength_motifs, sample_window
 
-# live mode: the normal chunked generation with all the listeningtokens options (steady, fitkey, dry, pitch, retry, kick...),
-# but it only runs AHEAD seconds past what's playing, and a press changes the motif from the next chunk on.
-# so a press takes up to AHEAD + one chunk to come in, and if a chunk takes too long the playback waits for it
-# python livestuff.py <checkpoint or base> <pieces> <guidance> [listeningtokens options] [ahead2]
 
-PRESSES = [(1.0, 0), (11.0, 1), (21.0, 0)]  # playback seconds, which motif (None = stop)
+PRESSES = [(1.0, 0), (11.0, 1), (21.0, 0)]
 LENGTH = 30.0
 AHEAD = 2.0
 for a in sys.argv[4:]:
     if a.startswith("ahead"):
         AHEAD = float(a[5:])
-    # len120 = 2 min with a press every 30 s (a b a b), long enough for diversity to mean something
     if a.startswith("len") and a[3:].isdigit():
         LENGTH = float(a[3:])
         PRESSES = [(1.0 + 30 * i, i % 2) for i in range(int(LENGTH // 30))]
 DATA = os.environ.get("MOTIF_DATA", os.path.expanduser("~/data"))
-# plan items are (motif, weight) here
 lt.FADE = True
 
 
 def live(model, tok, cfg, ctx, motifs, presses, seed, length=LENGTH):
-    # a and b get a plan step each that's already over, so retry knows them both
     plan = [(-1, [(m, 1)], "x") for m in motifs] + [(length, [], "-")]
     todo = sorted(presses)
     gen0 = ctx[-1][0]
@@ -45,7 +38,6 @@ def live(model, tok, cfg, ctx, motifs, presses, seed, length=LENGTH):
         while True:
             play = time.time() - start - clock["stall"]
             if t < play:
-                # ran out of music, playback sits still until this chunk is done
                 clock["stall"] += play - t
                 play = t
             while todo and play >= todo[0][0]:
@@ -61,7 +53,6 @@ def live(model, tok, cfg, ctx, motifs, presses, seed, length=LENGTH):
 
 
 def latency(notes, m, cued, k):
-    # seconds from each press of motif k to it starting, None if it never does within 8 s
     starts = sorted(min(notes[i][0] for i in r) for r in find_runs(notes, m, True))
     res = []
     for t, j in cued:
@@ -103,7 +94,6 @@ if __name__ == "__main__":
         if b is None:
             continue
 
-        # ctx30 only changes how far back it looks while generating, the starting music is still the same 10 s
         gen_cfg = {**cfg, "context_seconds": lt.CTX} if lt.CTX else cfg
         notes, cued, stall, chunks = live(model, tok, gen_cfg, w["context_notes"], [a, b], PRESSES, seed=len(res))
         r = {"piece": piece["key"], "a": a, "b": b, "notes": [list(x) for x in w["context_notes"]] + notes, "gen_start": w["context_notes"][-1][0],

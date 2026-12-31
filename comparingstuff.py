@@ -6,7 +6,7 @@ from doingstuff import loadnotes, skyline_melody, find_motifs
 from llmstuff import OUT_DIR, intervals
 
 MAESTRO_DIR = os.path.expanduser("~/data/maestro-v3.0.0")
-RULE_LEN = 7  # window_size=6 transitions
+RULE_LEN = 7
 
 
 def motif_stats(melody, motifs, lens):
@@ -24,7 +24,6 @@ def motif_stats(melody, motifs, lens):
         for p in positions:
             covered.update(range(p, p + length))
 
-        # how many repeats use the same pitch jumps as the first one
         ref = intervals(melody, positions[0], length)
         exact.append(sum(intervals(melody, p, length) == ref for p in positions) / len(positions))
 
@@ -37,14 +36,12 @@ def motif_stats(melody, motifs, lens):
 
 
 def compare_piece(entry, maestro_dir):
-    # piece ids look like "2018_MIDI-....midi"
     year, filename = entry["piece_id"].split("_", 1)
     melody = skyline_melody(loadnotes(os.path.join(maestro_dir, year, filename)))
 
     with open(os.path.join(OUT_DIR, entry["file"])) as f:
         examples = json.load(f)
 
-    # each example only keeps spots before its cut, so merge all 4
     claude = {}
     claude_lens = {}
     for ex in examples:

@@ -12,8 +12,6 @@ import torch.nn.functional as F
 
 from motifattention import BlockWithMotifAttention, generate_with_motif_switching, motif_notes_to_vector, notes_to_token_ids
 
-# same seed, three versions: A A A, A B A with a hard cut, A B A blended
-# if A A A and A B A come out the same the model isn't listening to the motif
 
 MODEL_NAME = "loubb/aria-medium-base"
 CKPT = os.path.expanduser("~/motif/checkpoint_epochs_v2_epoch1.pt")
@@ -23,12 +21,11 @@ SEG = 100
 FADE = 40
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 
-motif_a = [(0.0, 0.3, 60), (0.3, 0.6, 64), (0.6, 0.9, 67), (0.9, 1.2, 60)]  # C-E-G-C
-motif_b = [(0.0, 0.2, 72), (0.2, 0.4, 69), (0.4, 0.6, 65), (0.6, 0.8, 60)]  # descending, higher
+motif_a = [(0.0, 0.3, 60), (0.3, 0.6, 64), (0.6, 0.9, 67), (0.9, 1.2, 60)]
+motif_b = [(0.0, 0.2, 72), (0.2, 0.4, 69), (0.4, 0.6, 65), (0.6, 0.8, 60)]
 
 
 def ids_to_notes(tokenizer, ids):
-    # decode gives a mido file, go through a temp file to get pretty_midi
     with tempfile.NamedTemporaryFile(suffix=".mid", delete=False) as tmp:
         tmp_path = tmp.name
     tokenizer.decode(ids).to_midi().save(tmp_path)
@@ -42,7 +39,6 @@ def ids_to_notes(tokenizer, ids):
 
 
 def token_time(tokenizer, ids, k):
-    # roughly when token k happens = last note onset before it
     notes = ids_to_notes(tokenizer, ids[:k])
     return notes[-1][0] if notes else 0.0
 
@@ -70,7 +66,7 @@ if __name__ == "__main__":
     res = {"seg": SEG, "fade": FADE, "seed": SEED, "versions": []}
 
     for name, motifs, fade in versions:
-        torch.manual_seed(SEED)  # same sampling luck for every version
+        torch.manual_seed(SEED)
         ids, start = generate_with_motif_switching(model, tokenizer, block, seed_notes, motifs, tokens_per_segment=SEG, fade=fade, seed_ids=seed_ids)
         ids = ids[0].tolist()
 
@@ -90,14 +86,12 @@ if __name__ == "__main__":
         tokenizer.decode(ids).to_midi().save(os.path.join(OUT, f"seed{SEED}_{name.replace(' ', '_')}.mid"))
         print(f"{name}: {len(ids) - start} new tokens")
 
-    # first token where each version stops matching A A A
     base = res["versions"][0]["ids"]
     for v in res["versions"][1:]:
         diff = next((i for i, (a, b) in enumerate(zip(base, v["ids"])) if a != b), None)
         v["differs_at"] = diff
         print(f"{v['name']} vs AAA: " + ("identical" if diff is None else f"splits off at token {diff}"))
 
-    # how much does A vs B actually change the next token odds, on the A A A output
     ids = torch.tensor([base]).cuda()
     probs = []
 
@@ -107,7 +101,7 @@ if __name__ == "__main__":
             probs.append(F.softmax(model(ids)[0][0].float(), dim=-1))
 
     block.motif_vectors = None
-    tv = 0.5 * (probs[0] - probs[1]).abs().sum(-1)  # 0 = same odds, 1 = totally different
+    tv = 0.5 * (probs[0] - probs[1]).abs().sum(-1)
     same_top = (probs[0].argmax(-1) == probs[1].argmax(-1)).float().mean()
 
     res["odds_change"] = {"mean": tv.mean().item(), "max": tv.max().item(), "same_top": same_top.item()}

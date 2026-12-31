@@ -10,16 +10,12 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 import listeningtokens as lt
 from tokenstuff import CFG, load_pieces, relength_motifs, sample_window, notes_to_ids, with_motifs
 
-# is the tempo bad because of the chunks or because of the fine-tuning?
-# same seeds as listeningtokens, each one played a few ways: plain aria and our model, all in one go or in chunks
-# python tempotest.py <checkpoint> <windows> <guidance> full long exact
 
-TOKENS = 12 * lt.CHUNK  # same amount of music as the chunked runs
+TOKENS = 12 * lt.CHUNK
 
 
 @torch.no_grad()
 def sample(model, tok, ctx_ids, motif):
-    # like generate_mix but it can't end the piece, the chunked runs never stop either
     window = {"context": torch.tensor(ctx_ids), "target": torch.zeros(0, dtype=torch.long)}
     inputs = [window["context"]]
     if motif:
@@ -50,7 +46,6 @@ def one_go(model, tok, cfg, seed_notes, motif, seed):
     ctx_ids = notes_to_ids(ctx, tok)
     gen = sample(model, tok, ctx_ids, motif)
 
-    # same trick as listeningtokens, keep what wasn't already in the context
     before = Counter((round(n[0], 2), n[2]) for n in lt.ids_to_notes(tok, ctx_ids))
     new = []
     for n in lt.ids_to_notes(tok, ctx_ids + [t for t in gen if t != tok.eos_token_id]):
@@ -75,7 +70,6 @@ if __name__ == "__main__":
     cfg = {**CFG, "full_context": True, "motif_len": 14, "target_seconds": 6.0}
     relength_motifs(pieces, 14, True)
 
-    # picks the same windows and motifs as listeningtokens
     rng = random.Random(5)
     res = []
     while len(res) < lt.N_WINDOWS:
@@ -92,7 +86,6 @@ if __name__ == "__main__":
         seed = w["context_notes"]
         cut = seed[-1][0]
 
-        # what the real piece did next
         real = [list(n) for n in piece["raw"] if cut - 10 < n[0] < cut + 70]
         item["versions"].append({"name": "real piece", "gen_start": cut, "chunks": [], "notes": real})
 
